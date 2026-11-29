@@ -1,0 +1,1886 @@
+{
+  "models": {
+    "Qwen/Qwen2.5-1.5B-Instruct": {
+      "layers": 28,
+      "H_q": 12,
+      "H_kv": 2,
+      "G": 6,
+      "pareto": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 171.2097376001111,
+          "ttft_std_ms": 0.11564876279617255,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 10.958682318650743,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 8192,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 171.43582720000268,
+          "ttft_std_ms": 0.1979253472778767,
+          "e2e_ttft_speedup": 0.9986811998192898,
+          "ppl": 10.970186100653116,
+          "kl_div": 0.0013310468930285424,
+          "top1_pct": 98.0224609375
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 147.6928910001334,
+          "ttft_std_ms": 0.22271565960120984,
+          "e2e_ttft_speedup": 1.1592280199861245,
+          "ppl": 11.18502483362127,
+          "kl_div": 0.02152213780209422,
+          "top1_pct": 93.8720703125
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 148.10691520015098,
+          "ttft_std_ms": 0.1333114077967707,
+          "e2e_ttft_speedup": 1.1559874660054805,
+          "ppl": 11.32086298721089,
+          "kl_div": 0.030523066874593496,
+          "top1_pct": 92.5048828125
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 186.44593640001403,
+          "ttft_std_ms": 0.2557242933509963,
+          "e2e_ttft_speedup": 0.9182808749062027,
+          "ppl": 11.17314158962994,
+          "kl_div": 0.018380831694230437,
+          "top1_pct": 93.8232421875
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 148.00642720010728,
+          "ttft_std_ms": 0.09213808583720778,
+          "e2e_ttft_speedup": 1.1567723161686252,
+          "ppl": 11.145530634092616,
+          "kl_div": 0.020509020891040564,
+          "top1_pct": 93.5546875
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 148.48555480011782,
+          "ttft_std_ms": 0.1544427525085249,
+          "e2e_ttft_speedup": 1.1530396867936628,
+          "ppl": 11.166283859342359,
+          "kl_div": 0.022286250721663237,
+          "top1_pct": 93.212890625
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 148.65009919994918,
+          "ttft_std_ms": 0.2393900509760447,
+          "e2e_ttft_speedup": 1.151763359201106,
+          "ppl": 11.150652098386459,
+          "kl_div": 0.022216437733732164,
+          "top1_pct": 93.115234375
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=8)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 8,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.73076923076923,
+          "ttft_mean_ms": 141.17358559997228,
+          "ttft_std_ms": 0.23237547888223947,
+          "e2e_ttft_speedup": 1.2127604244978865,
+          "ppl": 11.762519893813407,
+          "kl_div": 0.06806289125233889,
+          "top1_pct": 88.76953125
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=24)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 24,
+          "precision": "asym_int8",
+          "sparsity_pct": 39.42307692307693,
+          "ttft_mean_ms": 155.60371859983206,
+          "ttft_std_ms": 0.18717286163753027,
+          "e2e_ttft_speedup": 1.10029335507343,
+          "ppl": 11.029497596800866,
+          "kl_div": 0.009641821554396302,
+          "top1_pct": 95.166015625
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=32)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 32,
+          "precision": "asym_int8",
+          "sparsity_pct": 25.384615384615383,
+          "ttft_mean_ms": 161.43561240014606,
+          "ttft_std_ms": 0.25264303919785397,
+          "e2e_ttft_speedup": 1.060545037458886,
+          "ppl": 10.977354574358003,
+          "kl_div": 0.0044817815942224115,
+          "top1_pct": 96.8994140625
+        },
+        {
+          "S": 16384,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 435.46017879998544,
+          "ttft_std_ms": 0.01867329161985287,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 5.123166251037652,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 16384,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 434.6816728000704,
+          "ttft_std_ms": 0.09660923986123256,
+          "e2e_ttft_speedup": 1.0017909795802988,
+          "ppl": 5.136318740983491,
+          "kl_div": 0.0013805902563035488,
+          "top1_pct": 97.9248046875
+        },
+        {
+          "S": 16384,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 302.6718170001004,
+          "ttft_std_ms": 0.1391222417821895,
+          "e2e_ttft_speedup": 1.4387206021227967,
+          "ppl": 5.44033823153463,
+          "kl_div": 0.0595801689196378,
+          "top1_pct": 90.283203125
+        },
+        {
+          "S": 16384,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 303.16954299996723,
+          "ttft_std_ms": 0.10654765178291951,
+          "e2e_ttft_speedup": 1.4363585949002553,
+          "ppl": 5.458969507557424,
+          "kl_div": 0.0702448571100831,
+          "top1_pct": 88.916015625
+        },
+        {
+          "S": 16384,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 484.99858160002987,
+          "ttft_std_ms": 0.06397569850355521,
+          "e2e_ttft_speedup": 0.8978586645828628,
+          "ppl": 5.297900265348048,
+          "kl_div": 0.04427021439187229,
+          "top1_pct": 92.0166015625
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 303.2669029998942,
+          "ttft_std_ms": 0.17663509632817329,
+          "e2e_ttft_speedup": 1.4358974701572935,
+          "ppl": 5.3427154139908595,
+          "kl_div": 0.0488517388002947,
+          "top1_pct": 90.966796875
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 304.7552429999996,
+          "ttft_std_ms": 0.17549616755187808,
+          "e2e_ttft_speedup": 1.428884945549521,
+          "ppl": 5.351282228507047,
+          "kl_div": 0.04987036052625626,
+          "top1_pct": 91.0888671875
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 304.78957699988314,
+          "ttft_std_ms": 0.15643385498799356,
+          "e2e_ttft_speedup": 1.4287239842199473,
+          "ppl": 5.3597230120507495,
+          "kl_div": 0.05099833069834858,
+          "top1_pct": 90.8203125
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=24)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 24,
+          "precision": "asym_int8",
+          "sparsity_pct": 66.13372093023256,
+          "ttft_mean_ms": 321.24919199986834,
+          "ttft_std_ms": 0.07354523654726466,
+          "e2e_ttft_speedup": 1.3555214756778715,
+          "ppl": 5.230046957963781,
+          "kl_div": 0.02545731363352388,
+          "top1_pct": 93.45703125
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=32)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 32,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.395348837209305,
+          "ttft_mean_ms": 336.25313699994877,
+          "ttft_std_ms": 0.19236927951905672,
+          "e2e_ttft_speedup": 1.2950367770102076,
+          "ppl": 5.187815014059475,
+          "kl_div": 0.014991034840932116,
+          "top1_pct": 94.8486328125
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=48)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 48,
+          "precision": "asym_int8",
+          "sparsity_pct": 39.24418604651163,
+          "ttft_mean_ms": 362.87062140008857,
+          "ttft_std_ms": 0.24299261576266476,
+          "e2e_ttft_speedup": 1.2000425306403137,
+          "ppl": 5.139200252833785,
+          "kl_div": 0.006969082576688379,
+          "top1_pct": 96.240234375
+        },
+        {
+          "S": 32768,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 256,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 1237.1965885999089,
+          "ttft_std_ms": 0.051594553222174835,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 8.308500828238634,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 32768,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 256,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 1182.9972559999078,
+          "ttft_std_ms": 0.18293794683773643,
+          "e2e_ttft_speedup": 1.0458152648496128,
+          "ppl": 8.31675451100108,
+          "kl_div": 0.001363206742098555,
+          "top1_pct": 98.1689453125
+        },
+        {
+          "S": 32768,
+          "config": "MoBA Mean-Only (K=32)",
+          "router": "moba",
+          "k_sel": 32,
+          "precision": "bf16",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 701.412641600291,
+          "ttft_std_ms": 0.4178296982833353,
+          "e2e_ttft_speedup": 1.7638641153903543,
+          "ppl": 8.426353172851055,
+          "kl_div": 0.04040069249458611,
+          "top1_pct": 92.6025390625
+        },
+        {
+          "S": 32768,
+          "config": "Quest Envelope (K=32)",
+          "router": "quest",
+          "k_sel": 32,
+          "precision": "bf16",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 702.8580395997778,
+          "ttft_std_ms": 0.2878922543982526,
+          "e2e_ttft_speedup": 1.760236803017,
+          "ppl": 8.690422445629418,
+          "kl_div": 0.06943699950352311,
+          "top1_pct": 90.0146484375
+        },
+        {
+          "S": 32768,
+          "config": "XAttention Stride-8 (K=32)",
+          "router": "xattention",
+          "k_sel": 32,
+          "precision": "bf16",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 1398.3577279997917,
+          "ttft_std_ms": 0.22427320935053305,
+          "e2e_ttft_speedup": 0.8847497059065084,
+          "ppl": 8.405660066071183,
+          "kl_div": 0.03033292549662292,
+          "top1_pct": 93.7255859375
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=32)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 32,
+          "precision": "bf16",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 702.6641358002962,
+          "ttft_std_ms": 0.23948338951334772,
+          "e2e_ttft_speedup": 1.7607225494592937,
+          "ppl": 8.51897819637804,
+          "kl_div": 0.04871805012226105,
+          "top1_pct": 92.48046875
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=32)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 32,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 702.5630196001657,
+          "ttft_std_ms": 0.34385887705520163,
+          "e2e_ttft_speedup": 1.7609759609949402,
+          "ppl": 8.515749894536027,
+          "kl_div": 0.05019355611875653,
+          "top1_pct": 91.748046875
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=32)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 32,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.60505836575875,
+          "ttft_mean_ms": 702.5445298002523,
+          "ttft_std_ms": 0.13693429081426967,
+          "e2e_ttft_speedup": 1.7610223069442572,
+          "ppl": 8.5132217688411,
+          "kl_div": 0.04663736070506275,
+          "top1_pct": 91.89453125
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 87.91342412451361,
+          "ttft_mean_ms": 634.498282200002,
+          "ttft_std_ms": 0.30949720833051597,
+          "e2e_ttft_speedup": 1.949881699143716,
+          "ppl": 8.949808644932224,
+          "kl_div": 0.10062837693840265,
+          "top1_pct": 88.2568359375
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=48)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 48,
+          "precision": "asym_int8",
+          "sparsity_pct": 66.0749027237354,
+          "ttft_mean_ms": 766.40013920005,
+          "ttft_std_ms": 0.2156124526907492,
+          "e2e_ttft_speedup": 1.6142958819021938,
+          "ppl": 8.374517106071885,
+          "kl_div": 0.02429444168228656,
+          "top1_pct": 93.798828125
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=64)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 64,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.32295719844358,
+          "ttft_mean_ms": 825.5335997999282,
+          "ttft_std_ms": 0.2884782072263286,
+          "e2e_ttft_speedup": 1.4986629119635457,
+          "ppl": 8.326923669154315,
+          "kl_div": 0.014745006570592523,
+          "top1_pct": 95.1171875
+        }
+      ],
+      "oracle_recall": [
+        {
+          "S": 8192,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "captured_mass_pct": 93.86197052001953,
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "captured_mass_pct": 92.93279266357422,
+              "recall_vs_oracle_pct": 98.96463623046876
+            },
+            "quest": {
+              "captured_mass_pct": 91.29282684326172,
+              "recall_vs_oracle_pct": 97.14097137451172
+            },
+            "xattention": {
+              "captured_mass_pct": 92.9984619140625,
+              "recall_vs_oracle_pct": 99.03242950439453
+            },
+            "dynasplash_hybrid_025": {
+              "captured_mass_pct": 93.0538543701172,
+              "recall_vs_oracle_pct": 99.09297790527344
+            },
+            "dynasplash_hybrid_050": {
+              "captured_mass_pct": 92.82408142089844,
+              "recall_vs_oracle_pct": 98.84023742675781
+            }
+          }
+        },
+        {
+          "S": 16384,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "captured_mass_pct": 91.54586639404297,
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "captured_mass_pct": 90.18651733398437,
+              "recall_vs_oracle_pct": 98.4165054321289
+            },
+            "quest": {
+              "captured_mass_pct": 88.10695343017578,
+              "recall_vs_oracle_pct": 96.04134826660156
+            },
+            "xattention": {
+              "captured_mass_pct": 90.25458984375,
+              "recall_vs_oracle_pct": 98.48519592285156
+            },
+            "dynasplash_hybrid_025": {
+              "captured_mass_pct": 90.538330078125,
+              "recall_vs_oracle_pct": 98.82364807128906
+            },
+            "dynasplash_hybrid_050": {
+              "captured_mass_pct": 90.24776306152344,
+              "recall_vs_oracle_pct": 98.48765106201172
+            }
+          }
+        }
+      ],
+      "ruler": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 25,
+            "total": 25,
+            "acc_pct": 100.0,
+            "ci95_low": 86.68077490609515,
+            "ci95_high": 99.99999999999999
+          },
+          "vt": {
+            "hits": 22,
+            "total": 25,
+            "acc_pct": 88.0,
+            "ci95_low": 70.04420607907267,
+            "ci95_high": 95.83318284955963
+          },
+          "ruler_avg_pct": 96.0
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 18,
+            "total": 50,
+            "acc_pct": 36.0,
+            "ci95_low": 24.13874965184674,
+            "ci95_high": 49.858983123887306,
+            "by_depth": {
+              "0.1": 10.0,
+              "0.3": 10.0,
+              "0.5": 10.0,
+              "0.7": 50.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 11,
+            "total": 25,
+            "acc_pct": 44.0,
+            "ci95_low": 26.66563888106735,
+            "ci95_high": 62.93266813020122
+          },
+          "vt": {
+            "hits": 6,
+            "total": 25,
+            "acc_pct": 24.0,
+            "ci95_low": 11.496313693401444,
+            "ci95_high": 43.42968335542908
+          },
+          "ruler_avg_pct": 34.666666666666664
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 35,
+            "total": 50,
+            "acc_pct": 70.0,
+            "ci95_low": 56.249649535546595,
+            "ci95_high": 80.89644649911905,
+            "by_depth": {
+              "0.1": 50.0,
+              "0.3": 80.0,
+              "0.5": 40.0,
+              "0.7": 80.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "vt": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "ruler_avg_pct": 63.333333333333336
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 47,
+            "total": 50,
+            "acc_pct": 94.0,
+            "ci95_low": 83.78290831116182,
+            "ci95_high": 97.9385029651026,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 70.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 18,
+            "total": 25,
+            "acc_pct": 72.0,
+            "ci95_low": 52.423394809638424,
+            "ci95_high": 85.71614614904344
+          },
+          "vt": {
+            "hits": 20,
+            "total": 25,
+            "acc_pct": 80.0,
+            "ci95_low": 60.86904963045967,
+            "ci95_high": 91.13941531319742
+          },
+          "ruler_avg_pct": 82.0
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "vt": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "ruler_avg_pct": 89.33333333333333
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 20,
+            "total": 25,
+            "acc_pct": 80.0,
+            "ci95_low": 60.86904963045967,
+            "ci95_high": 91.13941531319742
+          },
+          "vt": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "ruler_avg_pct": 88.0
+        },
+        {
+          "S": 16384,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 24,
+            "total": 25,
+            "acc_pct": 96.0,
+            "ci95_low": 80.45593626380625,
+            "ci95_high": 99.29037664980127
+          },
+          "vt": {
+            "hits": 22,
+            "total": 25,
+            "acc_pct": 88.0,
+            "ci95_low": 70.04420607907267,
+            "ci95_high": 95.83318284955963
+          },
+          "ruler_avg_pct": 94.66666666666667
+        },
+        {
+          "S": 16384,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 7,
+            "total": 50,
+            "acc_pct": 14.000000000000002,
+            "ci95_low": 6.950833427016294,
+            "ci95_high": 26.186193710585542,
+            "by_depth": {
+              "0.1": 0.0,
+              "0.3": 0.0,
+              "0.5": 0.0,
+              "0.7": 0.0,
+              "0.9": 70.0
+            }
+          },
+          "mk_niah": {
+            "hits": 2,
+            "total": 25,
+            "acc_pct": 8.0,
+            "ci95_low": 2.2220401284847564,
+            "ci95_high": 24.966108950395313
+          },
+          "vt": {
+            "hits": 1,
+            "total": 25,
+            "acc_pct": 4.0,
+            "ci95_low": 0.7096233501987265,
+            "ci95_high": 19.544063736193735
+          },
+          "ruler_avg_pct": 8.666666666666666
+        },
+        {
+          "S": 16384,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 14,
+            "total": 50,
+            "acc_pct": 28.000000000000004,
+            "ci95_low": 17.47417066591123,
+            "ci95_high": 41.66512369595657,
+            "by_depth": {
+              "0.1": 10.0,
+              "0.3": 10.0,
+              "0.5": 20.0,
+              "0.7": 40.0,
+              "0.9": 60.0
+            }
+          },
+          "mk_niah": {
+            "hits": 13,
+            "total": 25,
+            "acc_pct": 52.0,
+            "ci95_low": 33.49851695035678,
+            "ci95_high": 69.96871404588704
+          },
+          "vt": {
+            "hits": 14,
+            "total": 25,
+            "acc_pct": 56.00000000000001,
+            "ci95_low": 37.06733186979878,
+            "ci95_high": 73.33436111893266
+          },
+          "ruler_avg_pct": 45.333333333333336
+        },
+        {
+          "S": 16384,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 38,
+            "total": 50,
+            "acc_pct": 76.0,
+            "ci95_low": 62.58731624205708,
+            "ci95_high": 85.70260860300827,
+            "by_depth": {
+              "0.1": 90.0,
+              "0.3": 70.0,
+              "0.5": 80.0,
+              "0.7": 60.0,
+              "0.9": 80.0
+            }
+          },
+          "mk_niah": {
+            "hits": 13,
+            "total": 25,
+            "acc_pct": 52.0,
+            "ci95_low": 33.49851695035678,
+            "ci95_high": 69.96871404588704
+          },
+          "vt": {
+            "hits": 18,
+            "total": 25,
+            "acc_pct": 72.0,
+            "ci95_low": 52.423394809638424,
+            "ci95_high": 85.71614614904344
+          },
+          "ruler_avg_pct": 66.66666666666667
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 42,
+            "total": 50,
+            "acc_pct": 84.0,
+            "ci95_low": 71.485783936965,
+            "ci95_high": 91.6625793219666,
+            "by_depth": {
+              "0.1": 30.0,
+              "0.3": 90.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 16,
+            "total": 25,
+            "acc_pct": 64.0,
+            "ci95_low": 44.51849774816486,
+            "ci95_high": 79.75211922554179
+          },
+          "vt": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "ruler_avg_pct": 69.33333333333333
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 42,
+            "total": 50,
+            "acc_pct": 84.0,
+            "ci95_low": 71.485783936965,
+            "ci95_high": 91.6625793219666,
+            "by_depth": {
+              "0.1": 40.0,
+              "0.3": 80.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 14,
+            "total": 25,
+            "acc_pct": 56.00000000000001,
+            "ci95_low": 37.06733186979878,
+            "ci95_high": 73.33436111893266
+          },
+          "vt": {
+            "hits": 16,
+            "total": 25,
+            "acc_pct": 64.0,
+            "ci95_low": 44.51849774816486,
+            "ci95_high": 79.75211922554179
+          },
+          "ruler_avg_pct": 68.0
+        },
+        {
+          "S": 32768,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 256,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 25,
+            "total": 25,
+            "acc_pct": 100.0,
+            "ci95_low": 86.68077490609515,
+            "ci95_high": 99.99999999999999,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 15,
+            "total": 15,
+            "acc_pct": 100.0,
+            "ci95_low": 79.61166989641515,
+            "ci95_high": 100.0
+          },
+          "vt": {
+            "hits": 2,
+            "total": 10,
+            "acc_pct": 20.0,
+            "ci95_low": 5.668215145437519,
+            "ci95_high": 50.983752846335825
+          },
+          "ruler_avg_pct": 73.33333333333333
+        },
+        {
+          "S": 32768,
+          "config": "MoBA Mean-Only (K=32)",
+          "router": "moba",
+          "k_sel": 32,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 6,
+            "total": 25,
+            "acc_pct": 24.0,
+            "ci95_low": 11.496313693401444,
+            "ci95_high": 43.42968335542908,
+            "by_depth": {
+              "0.1": 40.0,
+              "0.3": 0.0,
+              "0.5": 0.0,
+              "0.7": 20.0,
+              "0.9": 60.0
+            }
+          },
+          "mk_niah": {
+            "hits": 2,
+            "total": 15,
+            "acc_pct": 13.333333333333334,
+            "ci95_low": 3.736125910306537,
+            "ci95_high": 37.881982832322365
+          },
+          "vt": {
+            "hits": 0,
+            "total": 10,
+            "acc_pct": 0.0,
+            "ci95_low": 0.0,
+            "ci95_high": 27.75327998628892
+          },
+          "ruler_avg_pct": 12.444444444444445
+        },
+        {
+          "S": 32768,
+          "config": "Quest Envelope (K=32)",
+          "router": "quest",
+          "k_sel": 32,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 13,
+            "total": 25,
+            "acc_pct": 52.0,
+            "ci95_low": 33.49851695035678,
+            "ci95_high": 69.96871404588704,
+            "by_depth": {
+              "0.1": 80.0,
+              "0.3": 80.0,
+              "0.5": 20.0,
+              "0.7": 60.0,
+              "0.9": 20.0
+            }
+          },
+          "mk_niah": {
+            "hits": 8,
+            "total": 15,
+            "acc_pct": 53.333333333333336,
+            "ci95_low": 30.116980025498396,
+            "ci95_high": 75.19046463426261
+          },
+          "vt": {
+            "hits": 4,
+            "total": 10,
+            "acc_pct": 40.0,
+            "ci95_low": 16.818032970623616,
+            "ci95_high": 68.73262302663417
+          },
+          "ruler_avg_pct": 48.44444444444445
+        },
+        {
+          "S": 32768,
+          "config": "XAttention Stride-8 (K=32)",
+          "router": "xattention",
+          "k_sel": 32,
+          "precision": "bf16",
+          "oom": true
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=32)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 32,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 40.0,
+              "0.5": 80.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 8,
+            "total": 15,
+            "acc_pct": 53.333333333333336,
+            "ci95_low": 30.116980025498396,
+            "ci95_high": 75.19046463426261
+          },
+          "vt": {
+            "hits": 4,
+            "total": 10,
+            "acc_pct": 40.0,
+            "ci95_low": 16.818032970623616,
+            "ci95_high": 68.73262302663417
+          },
+          "ruler_avg_pct": 59.111111111111114
+        },
+        {
+          "S": 32768,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=32)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 32,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 22,
+            "total": 25,
+            "acc_pct": 88.0,
+            "ci95_low": 70.04420607907267,
+            "ci95_high": 95.83318284955963,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 60.0,
+              "0.5": 80.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 9,
+            "total": 15,
+            "acc_pct": 60.0,
+            "ci95_low": 35.7468301206246,
+            "ci95_high": 80.17550385865842
+          },
+          "vt": {
+            "hits": 4,
+            "total": 10,
+            "acc_pct": 40.0,
+            "ci95_low": 16.818032970623616,
+            "ci95_high": 68.73262302663417
+          },
+          "ruler_avg_pct": 62.666666666666664
+        }
+      ]
+    },
+    "Qwen/Qwen2.5-3B-Instruct": {
+      "layers": 36,
+      "H_q": 16,
+      "H_kv": 2,
+      "G": 8,
+      "pareto": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 350.1581549999173,
+          "ttft_std_ms": 0.03474490495438612,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 9.338009090374365,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 8192,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 346.6974439999831,
+          "ttft_std_ms": 0.21572779941087686,
+          "e2e_ttft_speedup": 1.0099819339883407,
+          "ppl": 9.34173536021024,
+          "kl_div": 0.001052035513566807,
+          "top1_pct": 97.94921875
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 310.9326053998302,
+          "ttft_std_ms": 0.2139449983643392,
+          "e2e_ttft_speedup": 1.1261545071789647,
+          "ppl": 9.588319950332359,
+          "kl_div": 0.023071993957273662,
+          "top1_pct": 94.6044921875
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 311.10502500032453,
+          "ttft_std_ms": 0.118992822782073,
+          "e2e_ttft_speedup": 1.1255303735436355,
+          "ppl": 9.658178359143909,
+          "kl_div": 0.031271025305613875,
+          "top1_pct": 93.1396484375
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 379.8928543999864,
+          "ttft_std_ms": 0.2022348375979155,
+          "e2e_ttft_speedup": 0.9217287215179846,
+          "ppl": 9.556126897293275,
+          "kl_div": 0.01776493014767766,
+          "top1_pct": 94.8486328125
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 310.9241429998292,
+          "ttft_std_ms": 0.13152648709340772,
+          "e2e_ttft_speedup": 1.1261851576450583,
+          "ppl": 9.556480049339049,
+          "kl_div": 0.020705313188955188,
+          "top1_pct": 94.5068359375
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 310.7247471996743,
+          "ttft_std_ms": 0.22663270521097753,
+          "e2e_ttft_speedup": 1.1269078441792175,
+          "ppl": 9.558735261355753,
+          "kl_div": 0.02122410060837865,
+          "top1_pct": 94.3115234375
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.53846153846154,
+          "ttft_mean_ms": 310.6610394001109,
+          "ttft_std_ms": 0.15201011983544138,
+          "e2e_ttft_speedup": 1.127138941130422,
+          "ppl": 9.562472237051729,
+          "kl_div": 0.022283485275693238,
+          "top1_pct": 94.1650390625
+        },
+        {
+          "S": 16384,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 876.6478574001667,
+          "ttft_std_ms": 0.08123841252857007,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 4.400222131105406,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 16384,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 868.1147320001401,
+          "ttft_std_ms": 0.07966092580969647,
+          "e2e_ttft_speedup": 1.009829490372046,
+          "ppl": 4.394026216548915,
+          "kl_div": 0.0010574879706837237,
+          "top1_pct": 98.6083984375
+        },
+        {
+          "S": 16384,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 650.0929979998546,
+          "ttft_std_ms": 0.2915893509144936,
+          "e2e_ttft_speedup": 1.3484960768649332,
+          "ppl": 4.7208640776324895,
+          "kl_div": 0.07181349582970142,
+          "top1_pct": 91.30859375
+        },
+        {
+          "S": 16384,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 650.8296579999296,
+          "ttft_std_ms": 0.38074025786056503,
+          "e2e_ttft_speedup": 1.3469697433491292,
+          "ppl": 4.766689195505739,
+          "kl_div": 0.08914221217855811,
+          "top1_pct": 89.5751953125
+        },
+        {
+          "S": 16384,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 946.0774921997654,
+          "ttft_std_ms": 0.331300866898188,
+          "e2e_ttft_speedup": 0.9266131629046952,
+          "ppl": 4.561285742050685,
+          "kl_div": 0.04109491081908345,
+          "top1_pct": 93.06640625
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 650.8109621996482,
+          "ttft_std_ms": 0.47261913186543497,
+          "e2e_ttft_speedup": 1.3470084376532656,
+          "ppl": 4.616452615850238,
+          "kl_div": 0.052842242643237114,
+          "top1_pct": 92.041015625
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 649.5602624001549,
+          "ttft_std_ms": 0.1951625709847908,
+          "e2e_ttft_speedup": 1.3496020433283784,
+          "ppl": 4.633486017717368,
+          "kl_div": 0.056041216594167054,
+          "top1_pct": 92.041015625
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 76.64728682170544,
+          "ttft_mean_ms": 649.7471702001349,
+          "ttft_std_ms": 0.4455379002050089,
+          "e2e_ttft_speedup": 1.3492138136286795,
+          "ppl": 4.605641933318546,
+          "kl_div": 0.059356724144890904,
+          "top1_pct": 91.11328125
+        }
+      ],
+      "oracle_recall": [
+        {
+          "S": 8192,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "captured_mass_pct": 94.95084686279297,
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "captured_mass_pct": 93.62795715332031,
+              "recall_vs_oracle_pct": 98.56104278564453
+            },
+            "quest": {
+              "captured_mass_pct": 93.15056762695312,
+              "recall_vs_oracle_pct": 98.06374664306641
+            },
+            "xattention": {
+              "captured_mass_pct": 93.72616882324219,
+              "recall_vs_oracle_pct": 98.66751708984376
+            },
+            "dynasplash_hybrid_025": {
+              "captured_mass_pct": 94.06223907470704,
+              "recall_vs_oracle_pct": 99.0344009399414
+            },
+            "dynasplash_hybrid_050": {
+              "captured_mass_pct": 94.0548583984375,
+              "recall_vs_oracle_pct": 99.02619934082031
+            }
+          }
+        },
+        {
+          "S": 16384,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "captured_mass_pct": 91.9306884765625,
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "captured_mass_pct": 89.44981231689454,
+              "recall_vs_oracle_pct": 97.17860717773438
+            },
+            "quest": {
+              "captured_mass_pct": 89.12935638427734,
+              "recall_vs_oracle_pct": 96.82378845214843
+            },
+            "xattention": {
+              "captured_mass_pct": 89.7221664428711,
+              "recall_vs_oracle_pct": 97.49547424316407
+            },
+            "dynasplash_hybrid_025": {
+              "captured_mass_pct": 90.30721893310547,
+              "recall_vs_oracle_pct": 98.16042022705078
+            },
+            "dynasplash_hybrid_050": {
+              "captured_mass_pct": 90.3525375366211,
+              "recall_vs_oracle_pct": 98.21125946044921
+            }
+          }
+        }
+      ],
+      "ruler": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 25,
+            "total": 25,
+            "acc_pct": 100.0,
+            "ci95_low": 86.68077490609515,
+            "ci95_high": 99.99999999999999
+          },
+          "vt": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "ruler_avg_pct": 94.66666666666667
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 14,
+            "total": 50,
+            "acc_pct": 28.000000000000004,
+            "ci95_low": 17.47417066591123,
+            "ci95_high": 41.66512369595657,
+            "by_depth": {
+              "0.1": 10.0,
+              "0.3": 30.0,
+              "0.5": 0.0,
+              "0.7": 0.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 6,
+            "total": 25,
+            "acc_pct": 24.0,
+            "ci95_low": 11.496313693401444,
+            "ci95_high": 43.42968335542908
+          },
+          "vt": {
+            "hits": 5,
+            "total": 25,
+            "acc_pct": 20.0,
+            "ci95_low": 8.860584686802571,
+            "ci95_high": 39.13095036954033
+          },
+          "ruler_avg_pct": 24.0
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 35,
+            "total": 50,
+            "acc_pct": 70.0,
+            "ci95_low": 56.249649535546595,
+            "ci95_high": 80.89644649911905,
+            "by_depth": {
+              "0.1": 50.0,
+              "0.3": 80.0,
+              "0.5": 60.0,
+              "0.7": 70.0,
+              "0.9": 90.0
+            }
+          },
+          "mk_niah": {
+            "hits": 16,
+            "total": 25,
+            "acc_pct": 64.0,
+            "ci95_low": 44.51849774816486,
+            "ci95_high": 79.75211922554179
+          },
+          "vt": {
+            "hits": 11,
+            "total": 25,
+            "acc_pct": 44.0,
+            "ci95_low": 26.66563888106735,
+            "ci95_high": 62.93266813020122
+          },
+          "ruler_avg_pct": 59.333333333333336
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 48,
+            "total": 50,
+            "acc_pct": 96.0,
+            "ci95_low": 86.53990931249297,
+            "ci95_high": 98.89611156723802,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 80.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 18,
+            "total": 25,
+            "acc_pct": 72.0,
+            "ci95_low": 52.423394809638424,
+            "ci95_high": 85.71614614904344
+          },
+          "vt": {
+            "hits": 16,
+            "total": 25,
+            "acc_pct": 64.0,
+            "ci95_low": 44.51849774816486,
+            "ci95_high": 79.75211922554179
+          },
+          "ruler_avg_pct": 77.33333333333333
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "vt": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "ruler_avg_pct": 81.33333333333333
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "vt": {
+            "hits": 17,
+            "total": 25,
+            "acc_pct": 68.0,
+            "ci95_low": 48.410269273102244,
+            "ci95_high": 82.79480969309202
+          },
+          "ruler_avg_pct": 84.0
+        },
+        {
+          "S": 16384,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 128,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 25,
+            "total": 25,
+            "acc_pct": 100.0,
+            "ci95_low": 86.68077490609515,
+            "ci95_high": 99.99999999999999
+          },
+          "vt": {
+            "hits": 20,
+            "total": 25,
+            "acc_pct": 80.0,
+            "ci95_low": 60.86904963045967,
+            "ci95_high": 91.13941531319742
+          },
+          "ruler_avg_pct": 93.33333333333333
+        },
+        {
+          "S": 16384,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 10,
+            "total": 50,
+            "acc_pct": 20.0,
+            "ci95_low": 11.243750015776111,
+            "ci95_high": 33.037105932225415,
+            "by_depth": {
+              "0.1": 20.0,
+              "0.3": 0.0,
+              "0.5": 0.0,
+              "0.7": 0.0,
+              "0.9": 80.0
+            }
+          },
+          "mk_niah": {
+            "hits": 2,
+            "total": 25,
+            "acc_pct": 8.0,
+            "ci95_low": 2.2220401284847564,
+            "ci95_high": 24.966108950395313
+          },
+          "vt": {
+            "hits": 1,
+            "total": 25,
+            "acc_pct": 4.0,
+            "ci95_low": 0.7096233501987265,
+            "ci95_high": 19.544063736193735
+          },
+          "ruler_avg_pct": 10.666666666666666
+        },
+        {
+          "S": 16384,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 16,
+            "total": 50,
+            "acc_pct": 32.0,
+            "ci95_low": 20.758216260656848,
+            "ci95_high": 45.81029730814408,
+            "by_depth": {
+              "0.1": 40.0,
+              "0.3": 30.0,
+              "0.5": 10.0,
+              "0.7": 10.0,
+              "0.9": 70.0
+            }
+          },
+          "mk_niah": {
+            "hits": 8,
+            "total": 25,
+            "acc_pct": 32.0,
+            "ci95_low": 17.20519030690798,
+            "ci95_high": 51.589730726897756
+          },
+          "vt": {
+            "hits": 4,
+            "total": 25,
+            "acc_pct": 16.0,
+            "ci95_low": 6.40345145667644,
+            "ci95_high": 34.653621607178856
+          },
+          "ruler_avg_pct": 26.666666666666668
+        },
+        {
+          "S": 16384,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 36,
+            "total": 50,
+            "acc_pct": 72.0,
+            "ci95_low": 58.33487630404343,
+            "ci95_high": 82.52582933408878,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 70.0,
+              "0.5": 70.0,
+              "0.7": 60.0,
+              "0.9": 60.0
+            }
+          },
+          "mk_niah": {
+            "hits": 13,
+            "total": 25,
+            "acc_pct": 52.0,
+            "ci95_low": 33.49851695035678,
+            "ci95_high": 69.96871404588704
+          },
+          "vt": {
+            "hits": 8,
+            "total": 25,
+            "acc_pct": 32.0,
+            "ci95_low": 17.20519030690798,
+            "ci95_high": 51.589730726897756
+          },
+          "ruler_avg_pct": 52.0
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 13,
+            "total": 25,
+            "acc_pct": 52.0,
+            "ci95_low": 33.49851695035678,
+            "ci95_high": 69.96871404588704
+          },
+          "vt": {
+            "hits": 18,
+            "total": 25,
+            "acc_pct": 72.0,
+            "ci95_low": 52.423394809638424,
+            "ci95_high": 85.71614614904344
+          },
+          "ruler_avg_pct": 74.66666666666667
+        },
+        {
+          "S": 16384,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0,
+            "by_depth": {
+              "0.1": 100.0,
+              "0.3": 100.0,
+              "0.5": 100.0,
+              "0.7": 100.0,
+              "0.9": 100.0
+            }
+          },
+          "mk_niah": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "vt": {
+            "hits": 19,
+            "total": 25,
+            "acc_pct": 76.0,
+            "ci95_low": 56.57031664457093,
+            "ci95_high": 88.50368630659855
+          },
+          "ruler_avg_pct": 78.66666666666667
+        }
+      ]
+    }
+  }
+}

@@ -199,44 +199,85 @@ class DynaSplashEngine:
         bk: int = 128,
         dense_decode_fallback: bool = False,
     ) -> "DynaSplashEngine":
-        """Load any HuggingFace Qwen2/Qwen2.5/Llama/Mistral GQA model onto JAX/TPU."""
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        """Load any HuggingFace Qwen2/Qwen2.5/Llama/Mistral GQA model onto JAX/TPU.
+
+        Streams directly from HuggingFace `.safetensors` shards into JAX BF16 arrays without
+        instantiating a PyTorch model (avoids torch_xla/JAX TPU contention and 3x host RAM spikes).
+        """
+        import contextlib
+        import glob
+        import os
+        from huggingface_hub import snapshot_download
+        from transformers import AutoConfig, AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(model_id)
-        hf_model = AutoModelForCausalLM.from_pretrained(model_id, dtype="bfloat16")
-        cfg = hf_model.config
-        sd = hf_model.state_dict()
+        cfg = AutoConfig.from_pretrained(model_id)
 
-        def to_jax(t):
-            return jnp.asarray(t.detach().float().numpy(), dtype=jnp.bfloat16)
-
-        embed_w = to_jax(sd["model.embed_tokens.weight"])
-        final_norm_w = to_jax(sd["model.norm.weight"])
-        lm_head_w = (
-            embed_w if getattr(cfg, "tie_word_embeddings", True)
-            else to_jax(sd["lm_head.weight"])
+        local_dir = model_id if os.path.isdir(model_id) else snapshot_download(
+            model_id, allow_patterns=["*.safetensors", "*.safetensors.index.json", "config.json"]
         )
-        has_qkv_bias = "model.layers.0.self_attn.q_proj.bias" in sd
+        shard_files = sorted(glob.glob(os.path.join(local_dir, "*.safetensors")))
 
-        layers = []
-        for i in range(cfg.num_hidden_layers):
-            p = f"model.layers.{i}"
-            lw = {
-                "ln1": to_jax(sd[f"{p}.input_layernorm.weight"]),
-                "wq": to_jax(sd[f"{p}.self_attn.q_proj.weight"]).T,
-                "wk": to_jax(sd[f"{p}.self_attn.k_proj.weight"]).T,
-                "wv": to_jax(sd[f"{p}.self_attn.v_proj.weight"]).T,
-                "wo": to_jax(sd[f"{p}.self_attn.o_proj.weight"]).T,
-                "ln2": to_jax(sd[f"{p}.post_attention_layernorm.weight"]),
-                "wgate": to_jax(sd[f"{p}.mlp.gate_proj.weight"]).T,
-                "wup": to_jax(sd[f"{p}.mlp.up_proj.weight"]).T,
-                "wdown": to_jax(sd[f"{p}.mlp.down_proj.weight"]).T,
-            }
-            if has_qkv_bias:
-                lw["bq"] = to_jax(sd[f"{p}.self_attn.q_proj.bias"])
-                lw["bk"] = to_jax(sd[f"{p}.self_attn.k_proj.bias"])
-                lw["bv"] = to_jax(sd[f"{p}.self_attn.v_proj.bias"])
-            layers.append(lw)
+        with contextlib.ExitStack() as stack:
+            if shard_files:
+                from safetensors import safe_open
+
+                key_to_file: dict[str, str] = {}
+                handles = {}
+                for sf in shard_files:
+                    h = stack.enter_context(safe_open(sf, framework="flax"))
+                    handles[sf] = h
+                    for k in h.keys():
+                        key_to_file[k] = sf
+
+                def load_tensor(name: str, transpose: bool = False) -> jax.Array:
+                    arr = handles[key_to_file[name]].get_tensor(name).astype(jnp.bfloat16)
+                    return arr.T if transpose else arr
+
+                has_key = lambda name: name in key_to_file
+            else:
+                from transformers import AutoModelForCausalLM
+
+                hf_model = AutoModelForCausalLM.from_pretrained(model_id, dtype="bfloat16")
+                sd = hf_model.state_dict()
+
+                def load_tensor(name: str, transpose: bool = False) -> jax.Array:
+                    t = sd.pop(name)
+                    arr = jnp.asarray(t.detach().float().numpy(), dtype=jnp.bfloat16)
+                    return arr.T if transpose else arr
+
+                has_key = lambda name: name in sd
+
+            embed_w = load_tensor("model.embed_tokens.weight")
+            final_norm_w = load_tensor("model.norm.weight")
+            lm_head_w = (
+                embed_w
+                if (getattr(cfg, "tie_word_embeddings", True) or not has_key("lm_head.weight"))
+                else load_tensor("lm_head.weight")
+            )
+            has_qkv_bias = has_key("model.layers.0.self_attn.q_proj.bias")
+
+            layers = []
+            for i in range(cfg.num_hidden_layers):
+                p = f"model.layers.{i}"
+                lw = {
+                    "ln1": load_tensor(f"{p}.input_layernorm.weight"),
+                    "wq": load_tensor(f"{p}.self_attn.q_proj.weight", transpose=True),
+                    "wk": load_tensor(f"{p}.self_attn.k_proj.weight", transpose=True),
+                    "wv": load_tensor(f"{p}.self_attn.v_proj.weight", transpose=True),
+                    "wo": load_tensor(f"{p}.self_attn.o_proj.weight", transpose=True),
+                    "ln2": load_tensor(f"{p}.post_attention_layernorm.weight"),
+                    "wgate": load_tensor(f"{p}.mlp.gate_proj.weight", transpose=True),
+                    "wup": load_tensor(f"{p}.mlp.up_proj.weight", transpose=True),
+                    "wdown": load_tensor(f"{p}.mlp.down_proj.weight", transpose=True),
+                }
+                if has_qkv_bias:
+                    lw["bq"] = load_tensor(f"{p}.self_attn.q_proj.bias")
+                    lw["bk"] = load_tensor(f"{p}.self_attn.k_proj.bias")
+                    lw["bv"] = load_tensor(f"{p}.self_attn.v_proj.bias")
+                layers.append(lw)
+
+        gc.collect()
 
         eos_id = getattr(cfg, "eos_token_id", 151645)
         if isinstance(eos_id, (list, tuple)):
@@ -264,7 +305,6 @@ class DynaSplashEngine:
             has_qkv_bias=has_qkv_bias,
         )
 
-        del hf_model, sd
         gc.collect()
 
         return cls(

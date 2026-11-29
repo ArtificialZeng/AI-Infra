@@ -429,52 +429,57 @@ for model_id, seq_lens in MODEL_SPECS:
         ref_h = None
         full_ttft = None
         for label, bmode, rname, ks, prec in cfgs:
-            fwd = make_prefill_fn(eng, bmode, rname, ks, prec, return_kv=False)
-            h = fwd(ids, cos_p, sin_p, eng.layers, eng.embed_w, eng.final_norm_w, eng.lm_head_w)
-            jax.block_until_ready(h)
-            times = []
-            for _ in range(5):
-                t0 = time.perf_counter()
+            try:
+                fwd = make_prefill_fn(eng, bmode, rname, ks, prec, return_kv=False)
                 h = fwd(ids, cos_p, sin_p, eng.layers, eng.embed_w, eng.final_norm_w, eng.lm_head_w)
                 jax.block_until_ready(h)
-                times.append((time.perf_counter() - t0) * 1e3)
-            ttft_mean = float(np.mean(times))
-            ttft_std = float(np.std(times, ddof=1))
-            if ref_h is None:
-                ref_h = h; full_ttft = ttft_mean
+                times = []
+                for _ in range(5):
+                    t0 = time.perf_counter()
+                    h = fwd(ids, cos_p, sin_p, eng.layers, eng.embed_w, eng.final_norm_w, eng.lm_head_w)
+                    jax.block_until_ready(h)
+                    times.append((time.perf_counter() - t0) * 1e3)
+                ttft_mean = float(np.mean(times))
+                ttft_std = float(np.std(times, ddof=1))
+                if ref_h is None:
+                    ref_h = h; full_ttft = ttft_mean
 
-            # Evaluate PPL/KL over last min(4096, S_ev-512) tokens cleanly in 512-token chunks
-            eval_start = max(512, S_ev - 4096)
-            nll_s, kl_s, ag_s, n_t = 0.0, 0.0, 0.0, 0
-            for st in range(eval_start, S_ev, 512):
-                en = min(st + 512, S_ev)
-                ns, kls, ag = eval_lm_chunk(h[0, st:en], ref_h[0, st:en], tgts[st:en], eng.lm_head_w)
-                nll_s += float(ns); kl_s += float(kls); ag_s += float(ag); n_t += (en - st)
-            ppl = math.exp(nll_s / n_t)
-            kl = 0.0 if label.startswith("Full") else max(0.0, kl_s / n_t)
-            top1 = 100.0 if label.startswith("Full") else (ag_s / n_t * 100.0)
-            nk_tot = S_ev // 128
-            if bmode != "sparse":
-                sp_pct = 0.0
-            else:
-                q_ids = np.arange(nk_tot)
-                sp_pct = (1.0 - float(np.sum(np.minimum(q_ids + 1, ks))) / float(np.sum(q_ids + 1))) * 100.0
-            print(
-                f"  S={S_ev:5d} | {label:42s} | TTFT={ttft_mean:6.1f}+/-{ttft_std:4.1f}ms ({full_ttft/ttft_mean:.2f}x) "
-                f"| PPL={ppl:6.3f} | KL={kl:6.4f} | Top1={top1:5.1f}%",
-                flush=True,
-            )
-            model_res["pareto"].append({
-                "S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec,
-                "sparsity_pct": max(0.0, sp_pct),
-                "ttft_mean_ms": ttft_mean, "ttft_std_ms": ttft_std,
-                "e2e_ttft_speedup": full_ttft / ttft_mean,
-                "ppl": ppl, "kl_div": kl, "top1_pct": top1,
-            })
-            if not label.startswith("Full"):
-                del h
+                # Evaluate PPL/KL over last min(4096, S_ev-512) tokens cleanly in 512-token chunks
+                eval_start = max(512, S_ev - 4096)
+                nll_s, kl_s, ag_s, n_t = 0.0, 0.0, 0.0, 0
+                for st in range(eval_start, S_ev, 512):
+                    en = min(st + 512, S_ev)
+                    ns, kls, ag = eval_lm_chunk(h[0, st:en], ref_h[0, st:en], tgts[st:en], eng.lm_head_w)
+                    nll_s += float(ns); kl_s += float(kls); ag_s += float(ag); n_t += (en - st)
+                ppl = math.exp(nll_s / n_t)
+                kl = 0.0 if label.startswith("Full") else max(0.0, kl_s / n_t)
+                top1 = 100.0 if label.startswith("Full") else (ag_s / n_t * 100.0)
+                nk_tot = S_ev // 128
+                if bmode != "sparse":
+                    sp_pct = 0.0
+                else:
+                    q_ids = np.arange(nk_tot)
+                    sp_pct = (1.0 - float(np.sum(np.minimum(q_ids + 1, ks))) / float(np.sum(q_ids + 1))) * 100.0
+                print(
+                    f"  S={S_ev:5d} | {label:42s} | TTFT={ttft_mean:6.1f}+/-{ttft_std:4.1f}ms ({full_ttft/ttft_mean:.2f}x) "
+                    f"| PPL={ppl:6.3f} | KL={kl:6.4f} | Top1={top1:5.1f}%",
+                    flush=True,
+                )
+                model_res["pareto"].append({
+                    "S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec,
+                    "sparsity_pct": max(0.0, sp_pct),
+                    "ttft_mean_ms": ttft_mean, "ttft_std_ms": ttft_std,
+                    "e2e_ttft_speedup": full_ttft / ttft_mean,
+                    "ppl": ppl, "kl_div": kl, "top1_pct": top1,
+                })
+                if not label.startswith("Full"):
+                    del h
+            except Exception as e:
+                print(f"  S={S_ev:5d} | {label:42s} | OOM/ERR: {type(e).__name__}: {str(e)[:80]}", flush=True)
+                model_res["pareto"].append({"S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec, "oom": True})
             jax.clear_caches()
-        del ref_h
+        if ref_h is not None:
+            del ref_h
         jax.clear_caches()
 
         # 3. 100-Trial Statistically Significant RULER Suite (S-NIAH 50 + MK-NIAH 25 + VT 25)!
@@ -491,20 +496,27 @@ for model_id, seq_lens in MODEL_SPECS:
         ]
         for label, bmode, rname, ks, prec in ruler_cfgs:
             t_r0 = time.perf_counter()
-            rsum = eval_ruler_config(eng, cases, bmode, rname, ks, prec, S_ev)
-            dt_r = time.perf_counter() - t_r0
-            sn = rsum["s_niah"]; mk = rsum["mk_niah"]; vt = rsum["vt"]
-            avg_r = (sn["acc_pct"] + mk["acc_pct"] + vt["acc_pct"]) / 3.0
-            print(
-                f"  [RULER S={S_ev}] {label:40s} | S-NIAH={sn['acc_pct']:5.1f}% ({sn['hits']}/{sn['total']}) "
-                f"| MK-NIAH={mk['acc_pct']:5.1f}% ({mk['hits']}/{mk['total']}) "
-                f"| VT={vt['acc_pct']:5.1f}% ({vt['hits']}/{vt['total']}) | Avg={avg_r:5.1f}% ({dt_r:.0f}s)",
-                flush=True,
-            )
-            model_res["ruler"].append({
-                "S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec,
-                "s_niah": sn, "mk_niah": mk, "vt": vt, "ruler_avg_pct": avg_r,
-            })
+            try:
+                rsum = eval_ruler_config(eng, cases, bmode, rname, ks, prec, S_ev)
+                dt_r = time.perf_counter() - t_r0
+                sn = rsum["s_niah"]; mk = rsum["mk_niah"]; vt = rsum["vt"]
+                avg_r = (sn["acc_pct"] + mk["acc_pct"] + vt["acc_pct"]) / 3.0
+                print(
+                    f"  [RULER S={S_ev}] {label:40s} | S-NIAH={sn['acc_pct']:5.1f}% ({sn['hits']}/{sn['total']}) "
+                    f"| MK-NIAH={mk['acc_pct']:5.1f}% ({mk['hits']}/{mk['total']}) "
+                    f"| VT={vt['acc_pct']:5.1f}% ({vt['hits']}/{vt['total']}) | Avg={avg_r:5.1f}% ({dt_r:.0f}s)",
+                    flush=True,
+                )
+                model_res["ruler"].append({
+                    "S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec,
+                    "s_niah": sn, "mk_niah": mk, "vt": vt, "ruler_avg_pct": avg_r,
+                })
+            except Exception as e:
+                print(f"  [RULER S={S_ev}] {label:40s} | OOM/ERR: {type(e).__name__}: {str(e)[:80]}", flush=True)
+                model_res["ruler"].append({
+                    "S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec, "oom": True,
+                })
+                jax.clear_caches()
 
         # Save incremental checkpoint after EACH (model_id, S_ev)!
         with open(OUT_PATH, "w") as f:
