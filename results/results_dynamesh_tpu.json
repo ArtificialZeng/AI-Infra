@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "model_id": "Qwen/Qwen2.5-1.5B-Instruct",
+    "devices": [
+      "TPU_0(process=0,(0,0,0,0))"
+    ],
+    "jax_version": "0.11.2",
+    "rust_core_loaded": true,
+    "model_load_s": 40.72
+  },
+  "part_a1_radix_prefix_caching": [
+    {
+      "prefix_tokens": 4096,
+      "suffix_bucket": 128,
+      "cold_prefill_ttft_ms": 79.26,
+      "warm_radix_ttft_ms": 9.16,
+      "ttft_speedup": 8.65,
+      "rust_radix_lookup_us": 38.83,
+      "steady_state_xla_recompiles": 0,
+      "cache_hit_ratio": 0.9808,
+      "logits_cos_sim_vs_cold": 0.998053,
+      "top1_token_exact_match": false
+    },
+    {
+      "prefix_tokens": 8192,
+      "suffix_bucket": 128,
+      "cold_prefill_ttft_ms": 168.59,
+      "warm_radix_ttft_ms": 10.46,
+      "ttft_speedup": 16.11,
+      "rust_radix_lookup_us": 30.22,
+      "steady_state_xla_recompiles": 0,
+      "cache_hit_ratio": 0.9903,
+      "logits_cos_sim_vs_cold": 0.996251,
+      "top1_token_exact_match": true
+    },
+    {
+      "prefix_tokens": 16384,
+      "suffix_bucket": 128,
+      "cold_prefill_ttft_ms": 380.34,
+      "warm_radix_ttft_ms": 15.01,
+      "ttft_speedup": 25.34,
+      "rust_radix_lookup_us": 35.32,
+      "steady_state_xla_recompiles": 0,
+      "cache_hit_ratio": 0.9951,
+      "logits_cos_sim_vs_cold": 0.988536,
+      "top1_token_exact_match": true
+    }
+  ],
+  "part_a2_tpu_omnikv_export": {
+    "prompt_tokens": 8256,
+    "num_pages": 64,
+    "tail_tokens": 64,
+    "needle_code": "739184",
+    "omnk_file_bytes": 126715960,
+    "omnk_file_mb": 120.85,
+    "bf16_dense_mb": 224.0,
+    "omnikv_sparse_pull_k16_mb": 35.1,
+    "wire_reduction_full_i8": 1.88,
+    "wire_reduction_sparse_pull_k16": 6.38,
+    "serialize_ms": 0.0,
+    "prefill_next_token_id": 220,
+    "tpu_full_int8_text": " 739184\nYou are an AI assistant. User will you give you a",
+    "tpu_full_int8_token_ids": [
+      220,
+      22,
+      18,
+      24,
+      16,
+      23,
+      19,
+      198,
+      2610,
+      525,
+      458,
+      15235,
+      17847,
+      13,
+      2657,
+      686,
+      498,
+      2968,
+      498,
+      264
+    ],
+    "tpu_full_int8_needle_hit": true,
+    "tpu_full_int8_tpot_ms": 6.0,
+    "tpu_sparse_k16_text": " 739184\nExplain how you used the definition to come up with the",
+    "tpu_sparse_k16_token_ids": [
+      220,
+      22,
+      18,
+      24,
+      16,
+      23,
+      19,
+      198,
+      840,
+      20772,
+      1246,
+      498,
+      1483,
+      279,
+      7271,
+      311,
+      2525,
+      705,
+      448,
+      279
+    ],
+    "tpu_sparse_k16_needle_hit": true,
+    "tpu_sparse_k16_tpot_ms": 5.94
+  }
+}

@@ -103,14 +103,18 @@ def _tpu_continue_from_omnikv_exact(
     v_tail_j = jnp.asarray(v_tail_buf)
 
     @jax.jit
-    def decode_one_step(tok_id, pos, tail_len, k_tail_arr, v_tail_arr):
-        cos_1 = engine.cos_table[pos][None, None, None, :]
-        sin_1 = engine.sin_table[pos][None, None, None, :]
-        x = engine.embed_w[tok_id][None, None, :]  # [1, 1, hidden]
+    def decode_one_step(
+        tok_id, pos, tail_len, k_tail_arr, v_tail_arr,
+        k_pages_a, v_pages_a, sk_blk_a, sv_a, k_mean_a, v_mean_a, lm_mu_a, lm_rad_a,
+        cos_t, sin_t, layers_pt, embed_w, final_norm_w, lm_head_w,
+    ):
+        cos_1 = cos_t[pos][None, None, None, :]
+        sin_1 = sin_t[pos][None, None, None, :]
+        x = embed_w[tok_id][None, None, :]  # [1, 1, hidden]
         new_kt_list, new_vt_list = [], []
         t_mask = jnp.arange(max_tail, dtype=jnp.int32) <= tail_len
 
-        for li, lw in enumerate(engine.layers):
+        for li, lw in enumerate(layers_pt):
             h = _rms_norm(x, lw["ln1"], cfg.rms_norm_eps)
             q = h @ lw["wq"]; k = h @ lw["wk"]; v = h @ lw["wv"]
             if cfg.has_qkv_bias:
@@ -120,7 +124,7 @@ def _tpu_continue_from_omnikv_exact(
             v = v.reshape(1, 1, H_kv, D).transpose(0, 2, 1, 3)
 
             qf = q[0, :, 0, :].reshape(H_kv, G, D).astype(jnp.float32)
-            kf_c = k[0, :, 0, :].astype(jnp.float32) - k_mean[li]
+            kf_c = k[0, :, 0, :].astype(jnp.float32) - k_mean_a[li]
             vf = v[0, :, 0, :].astype(jnp.float32)
 
             kt_l = k_tail_arr[li].at[:, tail_len, :].set(kf_c)
@@ -133,8 +137,8 @@ def _tpu_continue_from_omnikv_exact(
                 sel = jnp.broadcast_to(jnp.arange(P, dtype=jnp.int32)[None, :], (H_kv, P))
             else:
                 sc_sub = (
-                    jnp.einsum("hgd,hpsd->hgps", qf, lm_mu[li])
-                    + 0.5 * jnp.einsum("hgd,hpsd->hgps", jnp.abs(qf), lm_rad[li])
+                    jnp.einsum("hgd,hpsd->hgps", qf, lm_mu_a[li])
+                    + 0.5 * jnp.einsum("hgd,hpsd->hgps", jnp.abs(qf), lm_rad_a[li])
                 ) * inv_sqrt_d
                 blk_lg = jnp.max(sc_sub, axis=-1)
                 pr = jax.nn.softmax(blk_lg, axis=-1)
@@ -146,16 +150,16 @@ def _tpu_continue_from_omnikv_exact(
                 sel = jnp.sort(sel, axis=-1)
 
             # Gather selected pages [H_kv, k_eff, pt, D]
-            kh = jnp.take_along_axis(k_pages[li], sel[:, :, None, None], axis=1).astype(jnp.float32)
-            vh = jnp.take_along_axis(v_pages[li], sel[:, :, None, None], axis=1).astype(jnp.float32)
-            sk_s = jnp.take_along_axis(sk_blk[li], sel, axis=1)  # [H_kv, k_eff]
+            kh = jnp.take_along_axis(k_pages_a[li], sel[:, :, None, None], axis=1).astype(jnp.float32)
+            vh = jnp.take_along_axis(v_pages_a[li], sel[:, :, None, None], axis=1).astype(jnp.float32)
+            sk_s = jnp.take_along_axis(sk_blk_a[li], sel, axis=1)  # [H_kv, k_eff]
 
             lg_h = jnp.einsum("hgd,hktd->hgkt", qf, kh) * (sk_s[:, None, :, None] * inv_sqrt_d)
             lg_h = lg_h.reshape(H_kv, G, k_eff * pt)
             mh = jnp.max(lg_h, axis=-1, keepdims=True)
             ph = jnp.exp(lg_h - mh)
             lh = jnp.maximum(jnp.sum(ph, axis=-1, keepdims=True), 1e-12)
-            oh = jnp.einsum("hgn,hnd->hgd", ph / lh, vh.reshape(H_kv, k_eff * pt, D)) * sv[li][:, None, :] + v_mean[li][:, None, :]
+            oh = jnp.einsum("hgn,hnd->hgd", ph / lh, vh.reshape(H_kv, k_eff * pt, D)) * sv_a[li][:, None, :] + v_mean_a[li][:, None, :]
             lse_h = mh[..., 0] + jnp.log(lh[..., 0])
 
             # Active tail
@@ -176,8 +180,8 @@ def _tpu_continue_from_omnikv_exact(
             h2 = _rms_norm(x, lw["ln2"], cfg.rms_norm_eps)
             x = x + ((jax.nn.silu(h2 @ lw["wgate"]) * (h2 @ lw["wup"])) @ lw["wdown"])
 
-        x = _rms_norm(x, engine.final_norm_w, cfg.rms_norm_eps)
-        logits = jnp.einsum("h,vh->v", x[0, 0].astype(jnp.float32), engine.lm_head_w.astype(jnp.float32))
+        x = _rms_norm(x, final_norm_w, cfg.rms_norm_eps)
+        logits = jnp.einsum("h,vh->v", x[0, 0].astype(jnp.float32), lm_head_w.astype(jnp.float32))
         return logits, jnp.stack(new_kt_list, axis=0), jnp.stack(new_vt_list, axis=0)
 
     cur_tok = int(pkt.next_token_id)
@@ -192,7 +196,11 @@ def _tpu_continue_from_omnikv_exact(
         if cur_tok == eos_id:
             break
         t0 = time.perf_counter()
-        logits_j, k_tail_j, v_tail_j = decode_one_step(jnp.int32(cur_tok), jnp.int32(pos), jnp.int32(tail_len), k_tail_j, v_tail_j)
+        logits_j, k_tail_j, v_tail_j = decode_one_step(
+            jnp.int32(cur_tok), jnp.int32(pos), jnp.int32(tail_len), k_tail_j, v_tail_j,
+            k_pages, v_pages, sk_blk, sv, k_mean, v_mean, lm_mu, lm_rad,
+            engine.cos_table, engine.sin_table, engine.layers, engine.embed_w, engine.final_norm_w, engine.lm_head_w,
+        )
         jax.block_until_ready(logits_j)
         dt_ms = (time.perf_counter() - t0) * 1e3
         if step > 0:  # exclude step-0 JIT compile from steady-state TPOT
