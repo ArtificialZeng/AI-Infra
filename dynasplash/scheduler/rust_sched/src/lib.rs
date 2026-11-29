@@ -5,7 +5,7 @@
 
 use std::slice;
 
-/// TPU v5e-1 empirical hardware parameters measured on Google Cloud TPU v5 lite.
+/// TPU architectural parameters (supports Cloud TPU v5e-1 empirical & TPU v6e Trillium projections).
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
 pub struct TpuV5eSpec {
@@ -16,6 +16,7 @@ pub struct TpuV5eSpec {
     pub int8_tops: f64,
     pub num_lanes: usize,
     pub num_sublanes: usize,
+    pub mxu_dim: usize,
 }
 
 impl Default for TpuV5eSpec {
@@ -28,6 +29,24 @@ impl Default for TpuV5eSpec {
             int8_tops: 347.1,              // Empirical INT8 GEMM peak
             num_lanes: 128,
             num_sublanes: 8,
+            mxu_dim: 128,                  // 4x 128x128 MXUs
+        }
+    }
+}
+
+impl TpuV5eSpec {
+    /// Cloud TPU v6e (Trillium) specification: 256x256 MXUs, 918 TF BF16, 1836 TOPS INT8,
+    /// 1.64 TB/s HBM, no native hardware FP8 (asymmetric INT8/BF16 remains directly applicable!).
+    pub fn v6e_trillium() -> Self {
+        Self {
+            vmem_bytes: 128 * 1024 * 1024,
+            smem_bytes: 1024 * 1024,
+            hbm_bw_gbps: 1640.0,
+            bf16_tflops: 918.0,
+            int8_tops: 1836.0,
+            num_lanes: 128,
+            num_sublanes: 8,
+            mxu_dim: 256,                  // 2x 256x256 MXUs -> target M_tile=1024, N_tile=1024/2048
         }
     }
 }
@@ -81,15 +100,20 @@ pub fn plan_dynasplash_tile(
     let nq = s_q / bq;
     let nk = s_kv / bk;
 
-    // 1. GQA Row Packing targeting M_tile = 512
-    let mut g_pack = g.min((512 / bq).max(1));
+    // 1. GQA Row Packing targeting M_tile = 4 * mxu_dim (512 on v5e 128x128; 1024 on v6e 256x256!)
+    let target_m = 4 * spec.mxu_dim;
+    let mut g_pack = g.min((target_m / bq).max(1));
     while g % g_pack != 0 {
         g_pack -= 1;
     }
 
-    // 2. Super-tile coalescing factor C (C=8 -> 1024 when k_sel >= 8, else C=4 -> 512)
-    let coalesce_c = if k_sel >= 8 && (8 * bk) % spec.num_lanes == 0 {
-        8
+    // 2. Super-tile coalescing factor C targeting N_tile = 8 * mxu_dim (1024 on v5e; 2048 on v6e)
+    let target_c_hi = (8 * spec.mxu_dim) / bk;
+    let target_c_lo = (4 * spec.mxu_dim) / bk;
+    let coalesce_c = if k_sel >= target_c_hi && (target_c_hi * bk) % spec.num_lanes == 0 {
+        target_c_hi
+    } else if k_sel >= target_c_lo && (target_c_lo * bk) % spec.num_lanes == 0 {
+        target_c_lo
     } else if (4 * bk) % spec.num_lanes == 0 {
         4
     } else {
@@ -271,6 +295,13 @@ mod tests {
         // S=256K: exceeds even INT8 VMEM -> automatically falls back to Async DMA Double-Buffer!
         let p256 = plan_dynasplash_tile(1, 32, 8, 262144, 262144, 128, 128, 128, 16, &spec);
         assert_eq!(p256.staging, StagingTier::AsyncDmaDoubleBuf);
+
+        // TPU v6e Trillium (256x256 MXU): G=8, bq=128 -> g_pack=8 (M_tile=1024), C=16 (N_tile=2048)!
+        let v6e = TpuV5eSpec::v6e_trillium();
+        let pv6 = plan_dynasplash_tile(1, 32, 4, 65536, 65536, 128, 128, 128, 16, &v6e);
+        assert_eq!(pv6.g_pack, 8);
+        assert_eq!(pv6.coalesce_c, 16);
+        assert_eq!(pv6.precision, PrecisionMode::AsymInt8Bf16);
     }
 
     #[test]
