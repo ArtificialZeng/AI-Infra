@@ -1,0 +1,321 @@
+{
+  "perplexity_8k": [
+    {
+      "config": "Full BF16 (Exact Reference)",
+      "ppl": 9.71092362126764,
+      "kl_div": 0.0,
+      "top1_match_pct": 100.0,
+      "e2e_28layer_ms": 171.18569633324418
+    },
+    {
+      "config": "Dense Asym-INT8 (No-Smooth)",
+      "ppl": 9.924132405778119,
+      "kl_div": 0.02507497292632858,
+      "top1_match_pct": 93.90625,
+      "e2e_28layer_ms": 171.27914299999247
+    },
+    {
+      "config": "Dense Asym-INT8 (Dual-Smooth)",
+      "ppl": 9.724838752053879,
+      "kl_div": 0.001245395311464866,
+      "top1_match_pct": 98.11197916666666,
+      "e2e_28layer_ms": 171.34305099989433
+    },
+    {
+      "config": "Sparse Mean-Only (K=16, 75% sp)",
+      "ppl": 9.831870031532203,
+      "kl_div": 0.014927202797844074,
+      "top1_match_pct": 95.57291666666666,
+      "e2e_28layer_ms": 147.99758566641685
+    },
+    {
+      "config": "DynaSplash-BF16 (K=16, 75% sp)",
+      "ppl": 9.841781114148047,
+      "kl_div": 0.017481338227905024,
+      "top1_match_pct": 94.75260416666667,
+      "e2e_28layer_ms": 156.15798833338582
+    },
+    {
+      "config": "DynaSplash-I8   (K=16, 75% sp)",
+      "ppl": 9.851005862850823,
+      "kl_div": 0.018819739382403593,
+      "top1_match_pct": 94.27083333333334,
+      "e2e_28layer_ms": 157.7425253332573
+    },
+    {
+      "config": "DynaSplash-I8   (K=24, 62% sp)",
+      "ppl": 9.759993030883612,
+      "kl_div": 0.007965135884781678,
+      "top1_match_pct": 96.14583333333333,
+      "e2e_28layer_ms": 164.9048980001074
+    },
+    {
+      "config": "DynaSplash-I8   (Ragged tau=.95)",
+      "ppl": 9.83938457176462,
+      "kl_div": 0.01825617840513587,
+      "top1_match_pct": 94.40104166666666,
+      "e2e_28layer_ms": 159.2778009999165
+    }
+  ],
+  "niah_8k": [
+    {
+      "config": "Full BF16 (Exact)",
+      "exact_acc_pct": 100.0,
+      "hits": 5,
+      "avg_tok0_prob": 0.9994842052459717,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "849271",
+          "exact_hit": 1,
+          "tok0_prob": 0.9997573494911194
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "391046",
+          "exact_hit": 1,
+          "tok0_prob": 0.9998034834861755
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "627518",
+          "exact_hit": 1,
+          "tok0_prob": 0.999268114566803
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "504829",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993863105773926
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.9992057681083679
+        }
+      ]
+    },
+    {
+      "config": "Dense Asym-INT8 (Dual-Smooth)",
+      "exact_acc_pct": 100.0,
+      "hits": 5,
+      "avg_tok0_prob": 0.9995336651802063,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "849271",
+          "exact_hit": 1,
+          "tok0_prob": 0.9997876286506653
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "391046",
+          "exact_hit": 1,
+          "tok0_prob": 0.999783456325531
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "627518",
+          "exact_hit": 1,
+          "tok0_prob": 0.9994018077850342
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "504829",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993647933006287
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993306398391724
+        }
+      ]
+    },
+    {
+      "config": "Sparse Mean-Only (K=16, alpha=0)",
+      "exact_acc_pct": 20.0,
+      "hits": 1,
+      "avg_tok0_prob": 0.25999508798122406,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "123456",
+          "exact_hit": 0,
+          "tok0_prob": 0.0760640949010849
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "123456",
+          "exact_hit": 0,
+          "tok0_prob": 0.06242242828011513
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "123456",
+          "exact_hit": 0,
+          "tok0_prob": 0.062299732118844986
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "123456",
+          "exact_hit": 0,
+          "tok0_prob": 0.1002737507224083
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.998915433883667
+        }
+      ]
+    },
+    {
+      "config": "DynaSplash-BF16 (K=16, DualEnv)",
+      "exact_acc_pct": 100.0,
+      "hits": 5,
+      "avg_tok0_prob": 0.9984886527061463,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "849271",
+          "exact_hit": 1,
+          "tok0_prob": 0.9991070628166199
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "391046",
+          "exact_hit": 1,
+          "tok0_prob": 0.9987446665763855
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "627518",
+          "exact_hit": 1,
+          "tok0_prob": 0.9962074756622314
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "504829",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993714690208435
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.9990125894546509
+        }
+      ]
+    },
+    {
+      "config": "DynaSplash-I8   (K=16, DualEnv)",
+      "exact_acc_pct": 100.0,
+      "hits": 5,
+      "avg_tok0_prob": 0.9984655380249023,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "849271",
+          "exact_hit": 1,
+          "tok0_prob": 0.9989684820175171
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "391046",
+          "exact_hit": 1,
+          "tok0_prob": 0.9989129304885864
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "627518",
+          "exact_hit": 1,
+          "tok0_prob": 0.9960993528366089
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "504829",
+          "exact_hit": 1,
+          "tok0_prob": 0.9995648264884949
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.9987820982933044
+        }
+      ]
+    },
+    {
+      "config": "DynaSplash-I8   (K=24, DualEnv)",
+      "exact_acc_pct": 100.0,
+      "hits": 5,
+      "avg_tok0_prob": 0.9985954403877259,
+      "depths": [
+        {
+          "depth": 0.1,
+          "expected": "849271",
+          "generated": "849271",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993147850036621
+        },
+        {
+          "depth": 0.3,
+          "expected": "391046",
+          "generated": "391046",
+          "exact_hit": 1,
+          "tok0_prob": 0.9992716908454895
+        },
+        {
+          "depth": 0.5,
+          "expected": "627518",
+          "generated": "627518",
+          "exact_hit": 1,
+          "tok0_prob": 0.995891809463501
+        },
+        {
+          "depth": 0.7,
+          "expected": "504829",
+          "generated": "504829",
+          "exact_hit": 1,
+          "tok0_prob": 0.9993696808815002
+        },
+        {
+          "depth": 0.9,
+          "expected": "713964",
+          "generated": "713964",
+          "exact_hit": 1,
+          "tok0_prob": 0.9991292357444763
+        }
+      ]
+    }
+  ],
+  "dataset": "Salesforce/wikitext (wikitext-2-raw-v1 test)"
+}

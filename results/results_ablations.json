@@ -1,0 +1,256 @@
+{
+  "ablation": [
+    {
+      "S": 16384,
+      "stage": "S0: XLA HBM Gather Sparse",
+      "ms": 30.547055000018492,
+      "active_tflops": 16.942502613351326,
+      "equiv_tflops": 71.98806089656331,
+      "speedup_vs_naive": 0.9682554504840333,
+      "speedup_vs_splash": 0.6533290361372153
+    },
+    {
+      "S": 16384,
+      "stage": "S1: Naive Pallas 128x128 (g=1,C=1,DMA)",
+      "ms": 29.577352500003446,
+      "active_tflops": 17.49796771593873,
+      "equiv_tflops": 74.34821137394714,
+      "speedup_vs_naive": 1.0,
+      "speedup_vs_splash": 0.6747486273489238
+    },
+    {
+      "S": 16384,
+      "stage": "S2: +GQA Row Packing (M=512,C=1,DMA)",
+      "ms": 13.00103591665902,
+      "active_tflops": 39.80787088702984,
+      "equiv_tflops": 169.14215679800233,
+      "speedup_vs_naive": 2.2749996761492044,
+      "speedup_vs_splash": 1.5350529087009217
+    },
+    {
+      "S": 16384,
+      "stage": "S3a: +KV Coalesce C=4 (512x512,DMA)",
+      "ms": 6.759903749980367,
+      "active_tflops": 76.56078818718434,
+      "equiv_tflops": 325.30392989077495,
+      "speedup_vs_naive": 4.375410300788579,
+      "speedup_vs_splash": 2.952302094545436
+    },
+    {
+      "S": 16384,
+      "stage": "S3b: +KV Coalesce C=8 (512x1024,DMA)",
+      "ms": 6.467035416638585,
+      "active_tflops": 80.02794570081497,
+      "equiv_tflops": 340.0357526872802,
+      "speedup_vs_naive": 4.573556598113864,
+      "speedup_vs_splash": 3.0860010366799435
+    },
+    {
+      "S": 16384,
+      "stage": "S4: +VMEM-Resident KV (C=8,VMEM,BF16)",
+      "ms": 5.0740621666894485,
+      "active_tflops": 101.99787510795699,
+      "equiv_tflops": 433.3851622844314,
+      "speedup_vs_naive": 5.82912694569942,
+      "speedup_vs_splash": 3.9331954052533082
+    },
+    {
+      "S": 16384,
+      "stage": "S5: +Asym INT8/BF16 (C=8,VMEM,I8)",
+      "ms": 5.218516416637915,
+      "active_tflops": 99.17446221265945,
+      "equiv_tflops": 421.388586330968,
+      "speedup_vs_naive": 5.667770327540517,
+      "speedup_vs_splash": 3.8243202486369245
+    },
+    {
+      "S": 16384,
+      "stage": "S6: Full E2E (On-TPU Router+Kernel)",
+      "ms": 5.460104666705472,
+      "active_tflops": 94.78638062084558,
+      "equiv_tflops": 402.7437915176177,
+      "speedup_vs_naive": 5.41699368518697,
+      "speedup_vs_splash": 3.6551090534376964
+    },
+    {
+      "S": 32768,
+      "stage": "S0: XLA HBM Gather Sparse (OOM >16GB)",
+      "ms": null
+    },
+    {
+      "S": 32768,
+      "stage": "S1: Naive Pallas 128x128 (g=1,C=1,DMA)",
+      "ms": 60.525349916664105,
+      "active_tflops": 17.633923216066304,
+      "equiv_tflops": 145.32907342657464,
+      "speedup_vs_naive": 1.0,
+      "speedup_vs_splash": 1.2534601730977344
+    },
+    {
+      "S": 32768,
+      "stage": "S2: +GQA Row Packing (M=512,C=1,DMA)",
+      "ms": 26.343923500007804,
+      "active_tflops": 40.514062875094666,
+      "equiv_tflops": 333.8945704957499,
+      "speedup_vs_naive": 2.2975070481299484,
+      "speedup_vs_splash": 2.8798335822422296
+    },
+    {
+      "S": 32768,
+      "stage": "S3a: +KV Coalesce C=4 (512x512,DMA)",
+      "ms": 13.448379250045642,
+      "active_tflops": 79.36267658813814,
+      "equiv_tflops": 654.063427173066,
+      "speedup_vs_naive": 4.500568342944276,
+      "speedup_vs_splash": 5.641283174185117
+    },
+    {
+      "S": 32768,
+      "stage": "S3b: +KV Coalesce C=8 (512x1024,DMA)",
+      "ms": 12.75240833335071,
+      "active_tflops": 83.69394589292969,
+      "equiv_tflops": 689.7593609204025,
+      "speedup_vs_naive": 4.746189765455934,
+      "speedup_vs_splash": 5.9491598449630905
+    },
+    {
+      "S": 32768,
+      "stage": "S4: +VMEM-Resident KV (C=8,VMEM,BF16)",
+      "ms": 10.091738583317541,
+      "active_tflops": 105.75971268422788,
+      "equiv_tflops": 871.6132457838982,
+      "speedup_vs_naive": 5.997514641998099,
+      "speedup_vs_splash": 7.517645741315134
+    },
+    {
+      "S": 32768,
+      "stage": "S5: +Asym INT8/BF16 (C=8,VMEM,I8)",
+      "ms": 10.38332283330116,
+      "active_tflops": 102.78977069199674,
+      "equiv_tflops": 847.1366212362548,
+      "speedup_vs_naive": 5.829092563947696,
+      "speedup_vs_splash": 7.306535374208595
+    },
+    {
+      "S": 32768,
+      "stage": "S6: Full E2E (On-TPU Router+Kernel)",
+      "ms": 10.882886916609399,
+      "active_tflops": 98.07134643906792,
+      "equiv_tflops": 808.249969847932,
+      "speedup_vs_naive": 5.561516018722079,
+      "speedup_vs_splash": 6.9711388315131995
+    }
+  ],
+  "sparsity_sweep": [
+    {
+      "S": 32768,
+      "k_sel": 8,
+      "sparsity_pct": 93.85943579766537,
+      "splash_ms": 75.79382233332883,
+      "dyna_bf16_ms": 6.537335499994394,
+      "dyna_i8_ms": 7.112371250059368,
+      "speedup_bf16": 11.593993047074582,
+      "speedup_i8": 10.656617837925173
+    },
+    {
+      "S": 32768,
+      "k_sel": 16,
+      "sparsity_pct": 87.91342412451361,
+      "splash_ms": 75.79382233332883,
+      "dyna_bf16_ms": 10.71080858332607,
+      "dyna_i8_ms": 10.937561083361894,
+      "speedup_bf16": 7.076386599917396,
+      "speedup_i8": 6.929682198403959
+    },
+    {
+      "S": 32768,
+      "k_sel": 32,
+      "sparsity_pct": 76.60505836575875,
+      "splash_ms": 75.79382233332883,
+      "dyna_bf16_ms": 17.73809983327131,
+      "dyna_i8_ms": 17.434102333330276,
+      "speedup_bf16": 4.272939212528422,
+      "speedup_i8": 4.347446222592559
+    },
+    {
+      "S": 32768,
+      "k_sel": 64,
+      "sparsity_pct": 56.32295719844358,
+      "splash_ms": 75.79382233332883,
+      "dyna_bf16_ms": 30.253762416653746,
+      "dyna_i8_ms": 29.08726416664346,
+      "speedup_bf16": 2.5052693046735475,
+      "speedup_i8": 2.6057391268941434
+    },
+    {
+      "S": 32768,
+      "k_sel": 128,
+      "sparsity_pct": 25.09727626459144,
+      "splash_ms": 75.79382233332883,
+      "dyna_bf16_ms": 50.327734666704295,
+      "dyna_i8_ms": 47.23050983337392,
+      "speedup_bf16": 1.5060050454341696,
+      "speedup_i8": 1.6047640095506985
+    }
+  ],
+  "gqa_sweep": [
+    {
+      "S": 16384,
+      "G": 1,
+      "H_kv": 32,
+      "bq": 128,
+      "unpacked_ms": 8.301946250033629,
+      "packed_ms": 8.265703583295666,
+      "pack_speedup": 1.0043847043839325
+    },
+    {
+      "S": 16384,
+      "G": 4,
+      "H_kv": 8,
+      "bq": 128,
+      "unpacked_ms": 6.7657787499986926,
+      "packed_ms": 5.484806333318677,
+      "pack_speedup": 1.233549252030735
+    },
+    {
+      "S": 16384,
+      "G": 8,
+      "H_kv": 4,
+      "bq": 64,
+      "unpacked_ms": 9.845510333282922,
+      "packed_ms": 5.314529750042614,
+      "pack_speedup": 1.8525647228155937
+    },
+    {
+      "S": 16384,
+      "G": 16,
+      "H_kv": 2,
+      "bq": 64,
+      "unpacked_ms": 9.752911166666914,
+      "packed_ms": 5.290033833337778,
+      "pack_speedup": 1.843638712706164
+    }
+  ],
+  "adaptive_ragged": [
+    {
+      "mode": "Adaptive tau=0.80",
+      "avg_active": 26.07421875,
+      "ms": 8.6090278333207
+    },
+    {
+      "mode": "Adaptive tau=0.90",
+      "avg_active": 27.2958984375,
+      "ms": 8.938483666649214
+    },
+    {
+      "mode": "Adaptive tau=0.95",
+      "avg_active": 27.80859375,
+      "ms": 9.113419499954034
+    },
+    {
+      "mode": "Fixed Top-K (K=32)",
+      "avg_active": 28.125,
+      "ms": 8.764910416706092
+    }
+  ]
+}

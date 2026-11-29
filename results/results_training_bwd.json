@@ -1,0 +1,26 @@
+[
+  {
+    "S": 4096,
+    "flash_fwdbwd_ms": 7.464540699947975,
+    "splash_fwdbwd_ms": 6.074369799989654,
+    "dynasplash_fwdbwd_ms": 8.133654599987494,
+    "speedup_vs_flash": 0.9177351469976918,
+    "speedup_vs_splash": 0.7468192465412772
+  },
+  {
+    "S": 8192,
+    "flash_fwdbwd_ms": 26.311252899995452,
+    "splash_fwdbwd_ms": 22.76854510000703,
+    "dynasplash_fwdbwd_ms": 17.99448019992269,
+    "speedup_vs_flash": 1.4621846592772652,
+    "speedup_vs_splash": 1.2653071857060285
+  },
+  {
+    "S": 16384,
+    "flash_fwdbwd_ms": 95.98361499993189,
+    "splash_fwdbwd_ms": 87.46067130005031,
+    "dynasplash_fwdbwd_ms": 39.30836049994468,
+    "speedup_vs_flash": 2.441811710769951,
+    "speedup_vs_splash": 2.2249890401858248
+  }
+]
