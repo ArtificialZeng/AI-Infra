@@ -185,6 +185,10 @@ def route_dynamic_blocks(
     post_softmax: bool | None = None,    # None -> True when alpha_env > 0
 ) -> tuple[jax.Array, jax.Array]:
     """On-TPU zero-host-sync block router returning (block_indices, num_active)."""
+    # Discrete Top-K block routing has zero gradient wrt Q/K; stop_gradient on inputs prevents
+    # JAX autodiff from tracing JVP through the VMEM-fused Pallas router kernel.
+    q = jax.lax.stop_gradient(q)
+    k = jax.lax.stop_gradient(k)
     B, H_q, S_q, D = q.shape
     H_kv = k.shape[1]
     S_kv = k.shape[2]

@@ -33,11 +33,16 @@ if not os.path.exists(WT_PATH):
 with open(WT_PATH, "r", encoding="utf-8") as f:
     WT_TEXT = f.read()
 
-out = {"serving_load": [], "sparse_finetune": {}}
+OUT_PATH = "/content/results_serving_and_finetune.json"
+if os.path.exists(OUT_PATH):
+    with open(OUT_PATH) as f:
+        out = json.load(f)
+else:
+    out = {"serving_load": [], "sparse_finetune": {}}
 
 
 def save_out():
-    with open("/content/results_serving_and_finetune.json", "w") as f:
+    with open(OUT_PATH, "w") as f:
         json.dump(out, f, indent=2)
 
 print("=== Loading Qwen/Qwen2.5-1.5B-Instruct for Serving & Fine-Tuning ===", flush=True)
@@ -54,7 +59,11 @@ while len(corpus) < 80000:
 # PART 1: REAL 28-LAYER SERVING THROUGHPUT (TTFT, TPOT, tok/s, OOM BOUNDARY)
 # ==============================================================================
 print("\n=== PART 1: 28-Layer Qwen2.5-1.5B E2E Serving Load (Dense BF16 vs DynaSplash INT8 Sparse) ===", flush=True)
+done_serving = {(r["B"], r["S"]) for r in out.get("serving_load", [])}
 for B_s, S_p in [(1, 8192), (4, 8192), (8, 8192), (16, 8192), (4, 16384), (8, 16384), (4, 32768), (8, 32768)]:
+    if (B_s, S_p) in done_serving:
+        print(f"  [SKIP] B={B_s:2d} S={S_p:5d} already recorded", flush=True)
+        continue
     max_s = S_p + 128
     pids = np.stack([corpus[i * 1024 : i * 1024 + S_p] for i in range(B_s)], axis=0).astype(np.int32)
     k_sel = 16 if S_p <= 16384 else 32
@@ -184,9 +193,9 @@ def tail_loss(params, h_in, targets, use_sparse: bool = True):
         k = _rope((h @ p["wk"].astype(jnp.bfloat16) + st["bk"]).reshape(1, S_FT, H_KV, D).transpose(0, 2, 1, 3), cos_ft, sin_ft)
         v = (h @ p["wv"].astype(jnp.bfloat16) + st["bv"]).reshape(1, S_FT, H_KV, D).transpose(0, 2, 1, 3)
         if use_sparse:
-            # Stop-grad through discrete Top-K routing indices, exact @custom_vjp backward through sparse attention!
-            idx, na = jax.lax.stop_gradient(
-                route_dynamic_blocks(q, k, bq=128, bk=128, k_sel=K_FT, n_sink=2, n_local=4, alpha_env=0.25, causal=True)
+            idx, na = route_dynamic_blocks(
+                jax.lax.stop_gradient(q), jax.lax.stop_gradient(k),
+                bq=128, bk=128, k_sel=K_FT, n_sink=2, n_local=4, alpha_env=0.25, causal=True,
             )
             ao = trainable_attn(q, k, v, idx, na)
         else:
