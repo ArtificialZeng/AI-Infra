@@ -158,3 +158,27 @@ def test_serving_engine_and_openai_http_server():
 
 def test_cli_doctor():
     assert cli_main(["doctor"]) == 0
+
+
+def test_five_competing_routers_and_oracle_recall():
+    from dynasplash.routers_baselines import (
+        attention_mass_recall,
+        route_by_name,
+        route_oracle_exact,
+    )
+
+    key = jax.random.PRNGKey(99)
+    k1, k2 = jax.random.split(key)
+    q = jax.random.normal(k1, (1, 8, 512, 128), dtype=jnp.bfloat16)
+    k = jax.random.normal(k2, (1, 2, 512, 128), dtype=jnp.bfloat16)
+    ora_idx, ora_na, ora_mass = route_oracle_exact(q, k, bq=128, bk=128, k_sel=2, n_sink=1, n_local=1)
+    cap_ora, rec_ora = attention_mass_recall(ora_mass, ora_idx, ora_na, ora_idx)
+    assert rec_ora == pytest.approx(100.0, abs=1e-4)
+
+    for rname in ("moba", "quest", "xattention", "dynasplash_hybrid_025", "dynasplash_hybrid_050"):
+        idx, na = route_by_name(rname, q, k, bq=128, bk=128, k_sel=2, n_sink=1, n_local=1)
+        assert idx.shape == (2, 4, 2)
+        assert na.shape == (2, 4)
+        cap, rec = attention_mass_recall(ora_mass, idx, na, ora_idx)
+        assert 0.0 <= rec <= 100.001 and cap > 0.0
+

@@ -160,6 +160,8 @@ def _fused_dual_envelope_scores_pallas(
         "adaptive_tau",
         "k_min",
         "use_fused_pallas",
+        "landmark_mode",
+        "post_softmax",
     ),
 )
 def route_dynamic_blocks(
@@ -179,31 +181,10 @@ def route_dynamic_blocks(
     adaptive_tau: float | None = None,
     k_min: int = 4,
     use_fused_pallas: bool = True,
+    landmark_mode: str = "hybrid_mean",  # "hybrid_mean" (centroid + env) or "midpoint" (Quest box)
+    post_softmax: bool | None = None,    # None -> True when alpha_env > 0
 ) -> tuple[jax.Array, jax.Array]:
-    """On-TPU zero-host-sync block router returning (block_indices, num_active).
-
-    Args:
-        q: [B, H_q, S_q, D]
-        k: [B, H_kv, S_kv, D]
-        bq, bk: Q and KV block granularity (e.g. 64 or 128).
-        k_sel: maximum number of KV blocks selected per Q-block.
-        n_sink: number of leading sink KV blocks always pinned.
-        n_local: number of trailing local causal KV blocks always pinned (incl. diagonal).
-        num_probes: number of strided query probes per Q-block (captures slash + vertical patterns).
-        sub_k: number of sub-blocks per KV block for exact Theorem 3 bounding-box tightening.
-        causal: enforce causal block constraint (k_blk <= max_valid_k_blk).
-        alpha_env: weight on bounding-box envelope term |q| . r_j (0=pure mean, >0=needle-safe).
-        use_int8_scorer: execute unfused fallback landmark GEMM in INT8xINT8->INT32.
-        adaptive_tau: if float in (0, 1), compute ragged per-Q-block active counts reaching
-                      cumulative mass >= adaptive_tau (clamped to [k_min, k_sel]);
-                      if None, every Q-block uses exact min(k_sel, causal_available).
-        use_fused_pallas: run VMEM-fused Pallas/Mosaic dual-envelope scorer (eliminates
-                          O(G*P*nq*nk*sub_k) HBM materialization; >10x faster at 32K-64K!).
-
-    Returns:
-        indices:    [B * H_kv, N_q, k_sel] int32 (sorted ascending within active prefix!)
-        num_active: [B * H_kv, N_q] int32 (exact number of active blocks per Q-block)
-    """
+    """On-TPU zero-host-sync block router returning (block_indices, num_active)."""
     B, H_q, S_q, D = q.shape
     H_kv = k.shape[1]
     S_kv = k.shape[2]
@@ -213,19 +194,23 @@ def route_dynamic_blocks(
     nq = S_q // bq
     nk = S_kv // bk
     k_sel = min(k_sel, nk)
+    use_post_sm = (alpha_env > 0.0) if post_softmax is None else bool(post_softmax)
 
-    # 1. Build Sub-Block Exact Dual-Envelope KV Landmarks: [BH, nk, sub_k, F]
-    effective_sub_k = sub_k if alpha_env > 0.0 else 1
+    # 1. Build Sub-Block KV Landmarks: [BH, nk, sub_k, F]
+    effective_sub_k = sub_k if (alpha_env > 0.0 or landmark_mode == "midpoint") else 1
     bk_sub = bk // effective_sub_k
     k_sub = k.reshape(BH, nk, effective_sub_k, bk_sub, D)
     if alpha_env > 0.0:
         k_max = jnp.max(k_sub, axis=3)
         k_min_v = jnp.min(k_sub, axis=3)
-        k_mid = (0.5 * (k_max + k_min_v)).astype(k.dtype)
+        if landmark_mode == "hybrid_mean":
+            k_center = jnp.mean(k_sub, axis=3).astype(k.dtype)
+        else:
+            k_center = (0.5 * (k_max + k_min_v)).astype(k.dtype)
         k_rad = (0.5 * (k_max - k_min_v)).astype(k.dtype)
-        k_feat_4d = jnp.concatenate([k_mid, k_rad], axis=-1)  # [BH, nk, sub_k, 2*D]
+        k_feat_4d = jnp.concatenate([k_center, k_rad], axis=-1)  # [BH, nk, sub_k, 2*D]
     else:
-        k_feat_4d = jnp.mean(k_sub, axis=3)  # [BH, nk, 1, D]
+        k_feat_4d = jnp.mean(k_sub, axis=3).astype(k.dtype)  # [BH, nk, 1, D]
 
     # 2. Build Endpoint-Inclusive Strided Query Probes per Q-block & GQA group:
     # Samples tokens [sub-1, 2*sub-1, ..., bq-1] — ALWAYS includes the exact block-end token!
@@ -273,7 +258,7 @@ def route_dynamic_blocks(
             bk=bk,
             causal=causal,
             inv_sqrt_d=inv_sqrt_d_py,
-            post_softmax=(alpha_env > 0.0),
+            post_softmax=use_post_sm,
         )  # [BH, nq, nk]
     else:
         # 3b. Pure-JAX Reference / CPU-Fallback Path
@@ -308,7 +293,7 @@ def route_dynamic_blocks(
             scores_raw.reshape(BH, G, nq, num_probes, nk, effective_sub_k), axis=-1
         )
         scores_causal = jnp.where(valid_mask[None, None, :, None, :], scores_sub, NEG_INF)
-        if alpha_env > 0.0:
+        if use_post_sm:
             probs_gp = jax.nn.softmax(scores_causal, axis=-1)
             scores = jnp.sum(jnp.max(probs_gp, axis=3), axis=1)  # [BH, nq, nk]
         else:
@@ -330,7 +315,7 @@ def route_dynamic_blocks(
     top_vals, top_idx = jax.lax.top_k(scores_for_topk, k_sel)  # [BH, nq, k_sel]
 
     if adaptive_tau is not None:
-        if alpha_env > 0.0:
+        if use_post_sm:
             # Already normalized probability mass per head; normalize across valid blocks to sum=1
             probs_all = jnp.where(valid_mask[None, :, :], scores, 0.0)
             probs_all = probs_all / jnp.maximum(jnp.sum(probs_all, axis=-1, keepdims=True), 1e-12)

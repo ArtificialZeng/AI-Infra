@@ -100,6 +100,12 @@ def _sparse_fwd_with_lse(
     n_hot_st = jnp.sum(hot_st, axis=-1).astype(jnp.int32)
     n_tot_st = ((num_act_i32 + C - 1) // C).astype(jnp.int32)
 
+    # 1D-flatten all SMEM scalar prefetch tables to eliminate Mosaic 128-lane minor-dim padding bloat (8x SMEM saving!)
+    idx_1d = idx_padded.reshape(-1)
+    num_act_1d = num_act_i32.reshape(-1)
+    n_hot_1d = n_hot_st.reshape(-1)
+    n_tot_1d = n_tot_st.reshape(-1)
+
     scale_exp2 = jnp.bfloat16((1.0 / (D ** 0.5)) * LOG2E)
     q_packed = (
         (q * scale_exp2)
@@ -114,9 +120,11 @@ def _sparse_fwd_with_lse(
         bh = pl.program_id(0)
         qi = pl.program_id(2)
         q_tile = q_ref[...]
-        n_act = num_act_smem[bh, qi]
-        n_hot = n_hot_smem[bh, qi]
-        n_tot = n_tot_smem[bh, qi]
+        row_flat = bh * nq + qi
+        base_idx = row_flat * k_pad
+        n_act = num_act_smem[row_flat]
+        n_hot = n_hot_smem[row_flat]
+        n_tot = n_tot_smem[row_flat]
 
         m_acc = jnp.full((M_tile, NUM_LANES), NEG_INF, dtype=jnp.float32)
         l_acc = jnp.zeros((M_tile, NUM_LANES), dtype=jnp.float32)
@@ -125,13 +133,13 @@ def _sparse_fwd_with_lse(
         def step(st, apply_mask: bool, state):
             m_prev, l_prev, o_prev = state
             if C == 1:
-                b0 = idx_smem[bh, qi, st]
+                b0 = idx_smem[base_idx + st]
                 sl = pl.ds(b0 * bk, bk)
                 kt, vt = k_ref[sl, :], v_ref[sl, :]
             else:
                 kp, vp = [], []
                 for c in range(C):
-                    bc = idx_smem[bh, qi, st * C + c]
+                    bc = idx_smem[base_idx + st * C + c]
                     sl = pl.ds(bc * bk, bk)
                     kp.append(k_ref[sl, :])
                     vp.append(v_ref[sl, :])
@@ -147,7 +155,7 @@ def _sparse_fwd_with_lse(
                 for c in range(C):
                     slot_c = st * C + c
                     valid_c = slot_c < n_act
-                    bc = idx_smem[bh, qi, slot_c]
+                    bc = idx_smem[base_idx + slot_c]
                     lk = bc * bk + jax.lax.broadcasted_iota(jnp.int32, (M_tile, bk), 1)
                     kc = jnp.where(valid_c, lk if causal else jnp.int32(-1), jnp.int32(1_000_000_000))
                     k_parts.append(kc)
@@ -190,7 +198,7 @@ def _sparse_fwd_with_lse(
             dimension_semantics=("parallel", "parallel", "parallel"),
             vmem_limit_bytes=96 * 1024 * 1024,
         ),
-    )(idx_padded, num_act_i32, n_hot_st, n_tot_st, q_packed, k_flat, v_flat)
+    )(idx_1d, num_act_1d, n_hot_1d, n_tot_1d, q_packed, k_flat, v_flat)
 
     out = (
         o_packed.reshape(BH, ng_groups, nq, g_pack, bq, D)
@@ -258,6 +266,12 @@ def _sparse_bwd_dq(
     n_hot_st = jnp.sum(hot_st, axis=-1).astype(jnp.int32)
     n_tot_st = ((num_act_i32 + C - 1) // C).astype(jnp.int32)
 
+    # 1D-flatten all SMEM scalar prefetch tables to eliminate Mosaic 128-lane padding bloat (8x SMEM saving!)
+    idx_1d = idx_padded.reshape(-1)
+    num_act_1d = num_act_i32.reshape(-1)
+    n_hot_1d = n_hot_st.reshape(-1)
+    n_tot_1d = n_tot_st.reshape(-1)
+
     sm_scale_py = 1.0 / (D ** 0.5)
     scale_exp2 = jnp.bfloat16((1.0 / (D ** 0.5)) * LOG2E)
 
@@ -291,20 +305,22 @@ def _sparse_bwd_dq(
         lse_tile = jnp.tile(lse_ref[...], (1, n_tile_repeats))
         delta_tile = jnp.tile(delta_ref[...], (1, n_tile_repeats))
 
-        n_act = num_act_smem[bh, qi]
-        n_hot = n_hot_smem[bh, qi]
-        n_tot = n_tot_smem[bh, qi]
+        row_flat = bh * nq + qi
+        base_idx = row_flat * k_pad
+        n_act = num_act_smem[row_flat]
+        n_hot = n_hot_smem[row_flat]
+        n_tot = n_tot_smem[row_flat]
         dq_acc = jnp.zeros((M_tile, D), dtype=jnp.float32)
 
         def step(st, apply_mask: bool, acc):
             if C == 1:
-                b0 = idx_smem[bh, qi, st]
+                b0 = idx_smem[base_idx + st]
                 sl = pl.ds(b0 * bk, bk)
                 kt, vt = k_ref[sl, :], v_ref[sl, :]
             else:
                 kp, vp = [], []
                 for c in range(C):
-                    bc = idx_smem[bh, qi, st * C + c]
+                    bc = idx_smem[base_idx + st * C + c]
                     sl = pl.ds(bc * bk, bk)
                     kp.append(k_ref[sl, :])
                     vp.append(v_ref[sl, :])
@@ -320,7 +336,7 @@ def _sparse_bwd_dq(
                 for c in range(C):
                     slot_c = st * C + c
                     valid_c = slot_c < n_act
-                    bc = idx_smem[bh, qi, slot_c]
+                    bc = idx_smem[base_idx + slot_c]
                     lk = bc * bk + jax.lax.broadcasted_iota(jnp.int32, (M_tile, bk), 1)
                     kc = jnp.where(valid_c, lk if causal else jnp.int32(-1), jnp.int32(1_000_000_000))
                     k_parts.append(kc)
@@ -355,7 +371,7 @@ def _sparse_bwd_dq(
             dimension_semantics=("parallel", "parallel", "parallel"),
             vmem_limit_bytes=96 * 1024 * 1024,
         ),
-    )(idx_padded, num_act_i32, n_hot_st, n_tot_st, q_packed, do_packed, lse_packed, delta_packed, k_flat, v_flat)
+    )(idx_1d, num_act_1d, n_hot_1d, n_tot_1d, q_packed, do_packed, lse_packed, delta_packed, k_flat, v_flat)
 
     return (
         dq_packed.reshape(BH, ng_groups, nq, g_pack, bq, D)
@@ -422,6 +438,7 @@ def _sparse_bwd_dkv(
 
     k_blks = k.reshape(BH, nk, bk, D)
     v_blks = v.reshape(BH, nk, bk, D)
+    q_max = k2q_idx.shape[2]
 
     def dkv_kernel(
         k2q_idx_smem, k2q_cnt_smem,
@@ -434,20 +451,22 @@ def _sparse_bwd_dkv(
         kj = pl.program_id(1)
         k_tile = k_ref[...]  # [bk, D] bf16
         v_tile = v_ref[...]  # [bk, D] bf16
-        n_act = k2q_cnt_smem[bh, kj]
+        row_flat = bh * nk + kj
+        base_idx = row_flat * q_max
+        n_act = k2q_cnt_smem[row_flat]
 
         dk_acc = jnp.zeros((bk, D), dtype=jnp.float32)
         dv_acc = jnp.zeros((bk, D), dtype=jnp.float32)
 
         def start_q_dma(p_idx, slot):
-            qi = k2q_idx_smem[bh, kj, p_idx]
+            qi = k2q_idx_smem[base_idx + p_idx]
             pltpu.make_async_copy(q_hbm_ref.at[bh, qi], q_bufs.at[slot], sems.at[slot, 0]).start()
             pltpu.make_async_copy(do_hbm_ref.at[bh, qi], do_bufs.at[slot], sems.at[slot, 1]).start()
             pltpu.make_async_copy(lse_hbm_ref.at[bh, qi], lse_bufs.at[slot], sems.at[slot, 2]).start()
             pltpu.make_async_copy(delta_hbm_ref.at[bh, qi], delta_bufs.at[slot], sems.at[slot, 3]).start()
 
         def wait_q_dma(p_idx, slot):
-            qi = k2q_idx_smem[bh, kj, p_idx]
+            qi = k2q_idx_smem[base_idx + p_idx]
             pltpu.make_async_copy(q_hbm_ref.at[bh, qi], q_bufs.at[slot], sems.at[slot, 0]).wait()
             pltpu.make_async_copy(do_hbm_ref.at[bh, qi], do_bufs.at[slot], sems.at[slot, 1]).wait()
             pltpu.make_async_copy(lse_hbm_ref.at[bh, qi], lse_bufs.at[slot], sems.at[slot, 2]).wait()
@@ -466,7 +485,7 @@ def _sparse_bwd_dkv(
                 start_q_dma(p_idx + 1, nxt)
 
             wait_q_dma(p_idx, cur)
-            qi = k2q_idx_smem[bh, kj, p_idx]
+            qi = k2q_idx_smem[base_idx + p_idx]
             qt = q_bufs[cur]       # [M_tile, D] bf16
             dot = do_bufs[cur]     # [M_tile, D] bf16
             lse_t = jnp.tile(lse_bufs[cur], (1, bk_repeats))      # [M_tile, bk]
@@ -504,37 +523,55 @@ def _sparse_bwd_dkv(
         dk_ref[...] = (dk_fin * jnp.float32(sm_scale_py)).astype(jnp.bfloat16)
         dv_ref[...] = dv_fin.astype(jnp.bfloat16)
 
-    dk_blks, dv_blks = pl.pallas_call(
-        dkv_kernel,
-        out_shape=(
-            jax.ShapeDtypeStruct((BH, nk, bk, D), jnp.bfloat16),
-            jax.ShapeDtypeStruct((BH, nk, bk, D), jnp.bfloat16),
-        ),
-        grid_spec=pltpu.PrefetchScalarGridSpec(
-            num_scalar_prefetch=2,
-            grid=(BH, nk),
-            in_specs=[
-                pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
-                pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
-                pl.BlockSpec(memory_space=pltpu.HBM),
-                pl.BlockSpec(memory_space=pltpu.HBM),
-                pl.BlockSpec(memory_space=pltpu.HBM),
-                pl.BlockSpec(memory_space=pltpu.HBM),
-            ],
-            out_specs=(
-                pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
-                pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
+    def _run_chunk(b0: int, b1: int):
+        bh_c = b1 - b0
+        k2q_idx_1d = k2q_idx[b0:b1].astype(jnp.int32).reshape(-1)
+        k2q_cnt_1d = k2q_cnt[b0:b1].astype(jnp.int32).reshape(-1)
+        return pl.pallas_call(
+            dkv_kernel,
+            out_shape=(
+                jax.ShapeDtypeStruct((bh_c, nk, bk, D), jnp.bfloat16),
+                jax.ShapeDtypeStruct((bh_c, nk, bk, D), jnp.bfloat16),
             ),
-            scratch_shapes=[
-                pltpu.VMEM((2, M_tile, D), jnp.bfloat16),
-                pltpu.VMEM((2, M_tile, D), jnp.bfloat16),
-                pltpu.VMEM((2, M_tile, NUM_LANES), jnp.float32),
-                pltpu.VMEM((2, M_tile, NUM_LANES), jnp.float32),
-                pltpu.SemaphoreType.DMA((2, 4)),
-            ],
-        ),
-        compiler_params=pltpu.CompilerParams(dimension_semantics=("parallel", "parallel")),
-    )(k2q_idx, k2q_cnt, k_blks, v_blks, q_hbm, do_hbm, lse_hbm, delta_hbm)
+            grid_spec=pltpu.PrefetchScalarGridSpec(
+                num_scalar_prefetch=2,
+                grid=(bh_c, nk),
+                in_specs=[
+                    pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
+                    pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
+                    pl.BlockSpec(memory_space=pltpu.HBM),
+                    pl.BlockSpec(memory_space=pltpu.HBM),
+                    pl.BlockSpec(memory_space=pltpu.HBM),
+                    pl.BlockSpec(memory_space=pltpu.HBM),
+                ],
+                out_specs=(
+                    pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
+                    pl.BlockSpec((None, None, bk, D), lambda bh, kj, *_: (bh, kj, 0, 0)),
+                ),
+                scratch_shapes=[
+                    pltpu.VMEM((2, M_tile, D), jnp.bfloat16),
+                    pltpu.VMEM((2, M_tile, D), jnp.bfloat16),
+                    pltpu.VMEM((2, M_tile, NUM_LANES), jnp.float32),
+                    pltpu.VMEM((2, M_tile, NUM_LANES), jnp.float32),
+                    pltpu.SemaphoreType.DMA((2, 4)),
+                ],
+            ),
+            compiler_params=pltpu.CompilerParams(dimension_semantics=("parallel", "parallel")),
+        )(k2q_idx_1d, k2q_cnt_1d, k_blks[b0:b1], v_blks[b0:b1], q_hbm[b0:b1], do_hbm[b0:b1], lse_hbm[b0:b1], delta_hbm[b0:b1])
+
+    # Keep 1D-flattened SMEM schedule strictly <= 640 KiB (TPU v5e SMEM limit = 1 MiB)
+    bytes_per_bh = (nk * q_max + nk) * 4
+    bh_chunk = max(1, min(BH, (640 * 1024) // max(bytes_per_bh, 1)))
+    if bh_chunk >= BH:
+        dk_blks, dv_blks = _run_chunk(0, BH)
+    else:
+        dk_parts, dv_parts = [], []
+        for b0 in range(0, BH, bh_chunk):
+            dk_c, dv_c = _run_chunk(b0, min(BH, b0 + bh_chunk))
+            dk_parts.append(dk_c)
+            dv_parts.append(dv_c)
+        dk_blks = jnp.concatenate(dk_parts, axis=0)
+        dv_blks = jnp.concatenate(dv_parts, axis=0)
 
     return dk_blks.reshape(B, H_kv, S_kv, D), dv_blks.reshape(B, H_kv, S_kv, D)
 

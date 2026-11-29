@@ -46,6 +46,7 @@ class ModelConfig:
     head_dim: int
     rms_norm_eps: float = 1e-6
     rope_theta: float = 1000000.0
+    rope_scaling: dict | None = None
     eos_token_id: int = 151645
     has_qkv_bias: bool = True
 
@@ -80,8 +81,23 @@ class GenerationResult:
     metrics: GenerationMetrics
 
 
-def _build_rope_tables(max_seq_len: int, head_dim: int, rope_theta: float):
+def _build_rope_tables(max_seq_len: int, head_dim: int, rope_theta: float, rope_scaling: dict | None = None):
     inv_freq = 1.0 / (rope_theta ** (jnp.arange(0, head_dim, 2, dtype=jnp.float32) / head_dim))
+    if isinstance(rope_scaling, dict):
+        rtype = rope_scaling.get("rope_type") or rope_scaling.get("type")
+        if rtype == "llama3":
+            factor = float(rope_scaling.get("factor", 8.0))
+            low_f = float(rope_scaling.get("low_freq_factor", 1.0))
+            high_f = float(rope_scaling.get("high_freq_factor", 4.0))
+            old_ctx = float(rope_scaling.get("original_max_position_embeddings", 8192))
+            low_wl = old_ctx / low_f
+            high_wl = old_ctx / high_f
+            wl = 2.0 * np.pi / inv_freq
+            inv_llama = jnp.where(wl > low_wl, inv_freq / factor, inv_freq)
+            smooth = (old_ctx / wl - low_f) / (high_f - low_f)
+            smoothed = (1.0 - smooth) * inv_freq / factor + smooth * inv_freq
+            is_med = (~(wl < high_wl)) & (~(wl > low_wl))
+            inv_freq = jnp.where(is_med, smoothed, inv_llama)
     pos = jnp.arange(max_seq_len, dtype=jnp.float32)
     freqs = jnp.outer(pos, inv_freq)
     emb = jnp.concatenate([freqs, freqs], axis=-1)
@@ -158,7 +174,7 @@ class DynaSplashEngine:
         self.dense_decode_fallback = dense_decode_fallback
 
         self.cos_table, self.sin_table = _build_rope_tables(
-            max_seq_len, config.head_dim, config.rope_theta
+            max_seq_len, config.head_dim, config.rope_theta, config.rope_scaling
         )
         self._prefill_cache: dict[tuple[int, int], callable] = {}
         self._decode_step_fn = self._build_decode_step_fn()
@@ -226,6 +242,12 @@ class DynaSplashEngine:
         if isinstance(eos_id, (list, tuple)):
             eos_id = int(eos_id[0])
 
+        rope_scaling = getattr(cfg, "rope_scaling", None) or getattr(cfg, "rope_parameters", None)
+        rope_theta = getattr(cfg, "rope_theta", None)
+        if rope_theta is None and isinstance(rope_scaling, dict):
+            rope_theta = rope_scaling.get("rope_theta", 1000000.0)
+        rope_theta = float(rope_theta if rope_theta is not None else 1000000.0)
+
         model_cfg = ModelConfig(
             model_id=model_id,
             vocab_size=int(cfg.vocab_size),
@@ -236,7 +258,8 @@ class DynaSplashEngine:
             num_key_value_heads=int(cfg.num_key_value_heads),
             head_dim=int(getattr(cfg, "head_dim", cfg.hidden_size // cfg.num_attention_heads)),
             rms_norm_eps=float(cfg.rms_norm_eps),
-            rope_theta=float(getattr(cfg, "rope_theta", 1000000.0)),
+            rope_theta=rope_theta,
+            rope_scaling=dict(rope_scaling) if isinstance(rope_scaling, dict) else None,
             eos_token_id=int(eos_id),
             has_qkv_bias=has_qkv_bias,
         )
