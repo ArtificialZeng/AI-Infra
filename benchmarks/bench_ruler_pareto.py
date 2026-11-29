@@ -339,6 +339,8 @@ def eval_ruler_config(engine, cases, backend_mode, router_name, k_sel, precision
             "ci95_low": lo, "ci95_high": hi,
             **({"by_depth": {k: v[0] / v[1] * 100.0 for k, v in depth_hits.items()}} if depth_hits else {}),
         }
+    del prefill_kv, dec_step
+    gc.collect()
     jax.clear_caches()
     return summary
 
@@ -357,10 +359,13 @@ MODEL_SPECS = [
     ("unsloth/Llama-3.2-3B-Instruct", [8192, 16384]),
 ]
 only_model = os.environ.get("DYNASPLASH_MODEL_FILTER", "").strip()
+only_seq = os.environ.get("DYNASPLASH_SEQLEN_FILTER", "").strip()
 
 for model_id, seq_lens in MODEL_SPECS:
     if only_model and only_model not in model_id:
         continue
+    if only_seq:
+        seq_lens = [s for s in seq_lens if str(s) == only_seq]
     existing_m = all_results["models"].get(model_id)
     done_lens = set(r["S"] for r in existing_m.get("ruler", [])) if existing_m else set()
     rem_lens = [s for s in seq_lens if s not in done_lens]
@@ -474,9 +479,11 @@ for model_id, seq_lens in MODEL_SPECS:
                 })
                 if not label.startswith("Full"):
                     del h
+                del fwd
             except Exception as e:
                 print(f"  S={S_ev:5d} | {label:42s} | OOM/ERR: {type(e).__name__}: {str(e)[:80]}", flush=True)
                 model_res["pareto"].append({"S": S_ev, "config": label, "router": rname, "k_sel": ks, "precision": prec, "oom": True})
+            gc.collect()
             jax.clear_caches()
         if ref_h is not None:
             del ref_h

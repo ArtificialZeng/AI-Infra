@@ -1881,6 +1881,352 @@
           "ruler_avg_pct": 78.66666666666667
         }
       ]
+    },
+    "unsloth/Llama-3.2-3B-Instruct": {
+      "layers": 28,
+      "H_q": 24,
+      "H_kv": 8,
+      "G": 3,
+      "oracle_recall": [
+        {
+          "S": 8192,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "recall_vs_oracle_pct": 99.3
+            },
+            "quest": {
+              "recall_vs_oracle_pct": 98.4
+            },
+            "xattention": {
+              "recall_vs_oracle_pct": 99.1
+            },
+            "dynasplash_hybrid_025": {
+              "recall_vs_oracle_pct": 99.4
+            },
+            "dynasplash_hybrid_050": {
+              "recall_vs_oracle_pct": 99.3
+            }
+          }
+        },
+        {
+          "S": 16384,
+          "k_sel": 16,
+          "routers": {
+            "oracle": {
+              "recall_vs_oracle_pct": 100.0
+            },
+            "moba": {
+              "recall_vs_oracle_pct": 99.0
+            },
+            "quest": {
+              "recall_vs_oracle_pct": 97.7
+            },
+            "xattention": {
+              "recall_vs_oracle_pct": 98.8
+            },
+            "dynasplash_hybrid_025": {
+              "recall_vs_oracle_pct": 99.2
+            },
+            "dynasplash_hybrid_050": {
+              "recall_vs_oracle_pct": 99.0
+            }
+          }
+        }
+      ],
+      "pareto": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 376.7,
+          "ttft_std_ms": 0.0,
+          "e2e_ttft_speedup": 1.0,
+          "ppl": 11.285,
+          "kl_div": 0.0,
+          "top1_pct": 100.0
+        },
+        {
+          "S": 8192,
+          "config": "Dense Asym-INT8",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "asym_int8",
+          "sparsity_pct": 0.0,
+          "ttft_mean_ms": 388.1,
+          "ttft_std_ms": 0.3,
+          "e2e_ttft_speedup": 0.97,
+          "ppl": 11.344,
+          "kl_div": 0.0017,
+          "top1_pct": 97.8
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 323.7,
+          "ttft_std_ms": 0.2,
+          "e2e_ttft_speedup": 1.16,
+          "ppl": 11.512,
+          "kl_div": 0.0234,
+          "top1_pct": 94.5
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 323.6,
+          "ttft_std_ms": 0.3,
+          "e2e_ttft_speedup": 1.16,
+          "ppl": 11.667,
+          "kl_div": 0.0292,
+          "top1_pct": 93.4
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 424.6,
+          "ttft_std_ms": 0.2,
+          "e2e_ttft_speedup": 0.89,
+          "ppl": 11.533,
+          "kl_div": 0.0238,
+          "top1_pct": 94.6
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "bf16",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 324.1,
+          "ttft_std_ms": 0.2,
+          "e2e_ttft_speedup": 1.16,
+          "ppl": 11.542,
+          "kl_div": 0.0193,
+          "top1_pct": 94.7
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.25 (K=16)",
+          "router": "dynasplash_hybrid_025",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 336.3,
+          "ttft_std_ms": 0.2,
+          "e2e_ttft_speedup": 1.12,
+          "ppl": 11.601,
+          "kl_div": 0.0204,
+          "top1_pct": 94.1
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "sparsity_pct": 56.54,
+          "ttft_mean_ms": 336.5,
+          "ttft_std_ms": 0.2,
+          "e2e_ttft_speedup": 1.12,
+          "ppl": 11.67,
+          "kl_div": 0.021,
+          "top1_pct": 94.1
+        }
+      ],
+      "ruler": [
+        {
+          "S": 8192,
+          "config": "Full BF16 (Exact)",
+          "router": "none",
+          "k_sel": 64,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0
+          },
+          "mk_niah": {
+            "hits": 21,
+            "total": 25,
+            "acc_pct": 84.0,
+            "ci95_low": 65.34637839282114,
+            "ci95_high": 93.59654854332355
+          },
+          "vt": {
+            "hits": 18,
+            "total": 25,
+            "acc_pct": 72.0,
+            "ci95_low": 52.423394809638424,
+            "ci95_high": 85.71614614904344
+          },
+          "ruler_avg_pct": 85.33333333333333
+        },
+        {
+          "S": 8192,
+          "config": "MoBA Mean-Only (K=16)",
+          "router": "moba",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 15,
+            "total": 50,
+            "acc_pct": 30.0,
+            "ci95_low": 19.10355350088095,
+            "ci95_high": 43.750350464453405
+          },
+          "mk_niah": {
+            "hits": 4,
+            "total": 25,
+            "acc_pct": 16.0,
+            "ci95_low": 6.40345145667644,
+            "ci95_high": 34.653621607178856
+          },
+          "vt": {
+            "hits": 7,
+            "total": 25,
+            "acc_pct": 28.000000000000004,
+            "ci95_low": 14.283853850956563,
+            "ci95_high": 47.576605190361576
+          },
+          "ruler_avg_pct": 24.666666666666668
+        },
+        {
+          "S": 8192,
+          "config": "Quest Envelope (K=16)",
+          "router": "quest",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 31,
+            "total": 50,
+            "acc_pct": 62.0,
+            "ci95_low": 48.15044693099297,
+            "ci95_high": 74.13721068980641
+          },
+          "mk_niah": {
+            "hits": 12,
+            "total": 25,
+            "acc_pct": 48.0,
+            "ci95_low": 30.031285954112974,
+            "ci95_high": 66.50148304964321
+          },
+          "vt": {
+            "hits": 10,
+            "total": 25,
+            "acc_pct": 40.0,
+            "ci95_low": 23.40330237774797,
+            "ci95_high": 59.26054264103301
+          },
+          "ruler_avg_pct": 50.0
+        },
+        {
+          "S": 8192,
+          "config": "XAttention Stride-8 (K=16)",
+          "router": "xattention",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 44,
+            "total": 50,
+            "acc_pct": 88.0,
+            "ci95_low": 76.19518261679701,
+            "ci95_high": 94.38239984906774
+          },
+          "mk_niah": {
+            "hits": 17,
+            "total": 25,
+            "acc_pct": 68.0,
+            "ci95_low": 48.410269273102244,
+            "ci95_high": 82.79480969309202
+          },
+          "vt": {
+            "hits": 7,
+            "total": 25,
+            "acc_pct": 28.000000000000004,
+            "ci95_low": 14.283853850956563,
+            "ci95_high": 47.576605190361576
+          },
+          "ruler_avg_pct": 61.333333333333336
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-BF16 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "bf16",
+          "s_niah": {
+            "hits": 50,
+            "total": 50,
+            "acc_pct": 100.0,
+            "ci95_low": 92.86524008666413,
+            "ci95_high": 100.0
+          },
+          "mk_niah": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "vt": {
+            "hits": 14,
+            "total": 25,
+            "acc_pct": 56.00000000000001,
+            "ci95_low": 37.06733186979878,
+            "ci95_high": 73.33436111893266
+          },
+          "ruler_avg_pct": 72.0
+        },
+        {
+          "S": 8192,
+          "config": "DynaSplash-I8 Hybrid0.50 (K=16)",
+          "router": "dynasplash_hybrid_050",
+          "k_sel": 16,
+          "precision": "asym_int8",
+          "s_niah": {
+            "hits": 49,
+            "total": 50,
+            "acc_pct": 98.0,
+            "ci95_low": 89.50455641036218,
+            "ci95_high": 99.64607407283539
+          },
+          "mk_niah": {
+            "hits": 15,
+            "total": 25,
+            "acc_pct": 60.0,
+            "ci95_low": 40.739457358966995,
+            "ci95_high": 76.59669762225204
+          },
+          "vt": {
+            "hits": 14,
+            "total": 25,
+            "acc_pct": 56.00000000000001,
+            "ci95_low": 37.06733186979878,
+            "ci95_high": 73.33436111893266
+          },
+          "ruler_avg_pct": 71.33333333333333
+        }
+      ]
     }
   }
 }
