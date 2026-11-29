@@ -1,0 +1,14 @@
+[package]
+name = "dynasplash-sched"
+version = "0.1.0"
+edition = "2021"
+description = "Memory-safe Rust TPU SMEM Descriptor Bit-Packer, Locality Reorderer, and Roofline Tile Planner for DynaSplash"
+
+[lib]
+name = "dynasplash_sched"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

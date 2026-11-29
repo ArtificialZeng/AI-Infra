@@ -1,0 +1,400 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.72in,columnsep=0.25in]{geometry}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt,leftmargin=1.4em}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\newcommand{\dyna}{\textsc{DynaSplash}}
+
+\title{\vspace{-0.4in}\textbf{\dyna{}: Hardware-Aligned Dynamic Sparse and Asymmetric-Quantized Attention on Cloud TPUs}}
+\author{ArtificialZeng\\
+\textit{Open-Source AI Infrastructure Research Artifact --- Evaluated on Google Cloud TPU v5e-1}\\
+\texttt{https://github.com/ArtificialZeng/AI-Infra}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Dynamic, content-dependent sparse attention mechanisms (such as DeepSeek Native Sparse Attention, Moonshot MoBA, XAttention, and SpargeAttn) have emerged as the primary algorithmic lever for scaling large language models (LLMs) to 32K--1M+ token contexts. While these algorithms thrive on SIMT GPUs using warp-level predication and Hopper FP8 TensorCores, mapping them onto systolic-array Cloud TPUs exposes \emph{three severe microarchitectural walls} that we quantitatively diagnose on Google Cloud TPU v5e-1:
+(1) the \textbf{Static Compilation Wall}, where Google's official TPU sparse engine (\texttt{SplashAttention}) requires CPU-side mask compilation (\texttt{process\_mask}) taking \textbf{308.3--11,605.1\,ms} per layer ($S{=}4\text{K}$--$16\text{K}$, up to $580\times$ slower than dense attention), prohibiting content-dependent dynamic sparsity;
+(2) \textbf{Fine-Grained Systolic Collapse}, where shrinking tiles from $512{\times}512$ to $128{\times}128$ cuts FLOPs $16\times$ yet reduces latency only $1.55\times$, collapsing MXU throughput \textbf{10.4$\times$} ($77.2 \to 7.4$\,TOPS, 3.8\% peak) so naive dynamic sparse Pallas kernels run $1.5\times$ \emph{slower} than dense attention at 77\% sparsity; and
+(3) the \textbf{VPU Quantization Trap} paired with \textbf{3D SMEM Padding Bloat}, where TPU v5e lacks FP8, VPU softmax ($1.41\,\mu\text{s}$/tile) exceeds MXU $QK^\top$ ($1.10\,\mu\text{s}$), GPU-style \texttt{fp32}$\to$\texttt{int8} probability casting regresses VPU latency $+28\%$ ($1.80\,\mu\text{s}$), and Mosaic pads 3D SMEM tensors $8\times$ to 128 lanes.
+
+We present \textbf{\dyna{}}, a full-stack TPU attention engine and vLLM/SGLang-style OpenAI-compatible serving runtime co-designed across \textbf{JAX Pallas/Mosaic}, \textbf{C++20/AVX2/OpenMP}, and \textbf{Rust}. \dyna{} introduces five synergistic techniques:
+(i) a \emph{VMEM-Fused Zero-Materialization Sub-Block Dual-Envelope Router} with endpoint-inclusive probes and \emph{Scale-Invariant Post-Softmax GQA Voting} ($0.33$--$1.44$\,ms for $4\text{K}$--$64\text{K}$, \textbf{29.0$\times$ faster} than XLA-materialized routing via $84\times$ HBM traffic reduction);
+(ii) \emph{2D Systolic Super-Tile Coalescing} with zero-copy in-VMEM GQA row packing and $C$-block KV coalescing, lifting sparse active compute \textbf{6.0$\times$} ($17.6 \to 105.8$\,TFLOPS);
+(iii) \emph{TPU-Native Asymmetric Mixed-Precision Attention} (\texttt{INT8}$\times$\texttt{INT8} $QK^\top$, \texttt{FP32 exp2}$\to$\texttt{BF16} softmax, native \texttt{BF16}$\times$\texttt{INT8} $PV$) with mathematically exact dual-channel $K/V$ smoothing and loop-commuted $V$ scaling;
+(iv) \emph{16$\times$ SMEM Descriptor Bit-Packing} and \emph{Dual-Tier 128\,MiB VMEM / Infinite-Context Async-DMA Staging}; and
+(v) full-lifecycle support for paged INT8 sparse decode (with exact LSE history+tail merging), trainable \texttt{@custom\_vjp} backward passes with on-TPU graph inversion and 100\%-atomic-free KV-centric $dK/dV$, and a C++20/AVX2 + Rust schedule compiler and analytical roofline planner.
+
+On Cloud TPU v5e-1, \dyna{} beats Google's official tuned \texttt{SplashAttention} by \textbf{1.28$\times$ (152.2\,TFLOPS)} even at \textbf{0\% sparsity}, achieves \textbf{3.65$\times$--13.50$\times$} end-to-end prefill speedups over \texttt{SplashAttention} (\textbf{3.70$\times$--13.84$\times$} over \texttt{FlashAttention}, \textbf{1,601.6 dense-equivalent TFLOPS} on one 197-TF chip at $S{=}64\text{K}$), \textbf{8.02$\times$} decode speedup with $2\times$ KV cache compression ($B{=}8, S{=}64\text{K}$), \textbf{2.22$\times$--2.44$\times$} trainable Fwd+Bwd speedup (gradient CosSim $0.999998$), and \textbf{546,106$\times$} faster CPU schedule compilation ($205.5\times$ over NumPy). Evaluated end-to-end on real 28-layer \texttt{Qwen2.5-1.5B-Instruct}, \dyna{} cuts real quantization KL by \textbf{21$\times$} ($\Delta\text{PPL}{=}{+}0.014$ dense; $+0.049$ at 62\% sparsity on \texttt{WikiText-2-raw-v1}) and rescues 8K 5-depth 6-digit Needle-in-a-Haystack retrieval from \textbf{20.0\% $\to$ 100.0\% (5/5, $P{=}0.998$)} zero-shot.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Long-context reasoning, repository-scale code synthesis, and multi-document retrieval have rapidly expanded LLM context windows from 4K to 64K--1M+ tokens~\cite{qwen2024qwen25}. Under dense causal self-attention, prefill compute grows quadratically as $\Theta(S^2 D)$ and autoregressive decode key-value (KV) cache traffic scales linearly as $\Theta(B S D)$ per token. Content-dependent dynamic block-sparse attention algorithms---including DeepSeek Native Sparse Attention (NSA)~\cite{yuan2025nsa}, Moonshot MoBA~\cite{lu2025moba}, XAttention~\cite{xu2025xattention}, SpargeAttn~\cite{zhang2025spargeattn}, and Quest~\cite{tang2024quest}---address both bottlenecks by dynamically routing each query block to only the most salient historical KV blocks.
+
+However, existing dynamic sparse and low-precision attention systems have been overwhelmingly co-designed for SIMT GPUs (CUDA/Triton)~\cite{dao2022flashattention,dao2024flashattention2,shah2024flashattention3,zhang2025sageattention,zhang2025sageattention2}, relying on warp-level control flow, non-coalesced pointer gathers, native FP8 TensorCores, and hardware floating-point HBM atomic additions for sparse gradients. Google Cloud TPUs~\cite{jouppi2023tpuv4} represent a fundamentally different microarchitectural point: a Cloud TPU v5e TensorCore pairs \textbf{four systolic $128{\times}128$ Matrix Multiply Units (MXUs)} with a massive \textbf{128\,MiB programmer-managed Vector Memory (VMEM)} scratchpad, a \textbf{1\,MiB Scalar Memory (SMEM)}, an $8{\times}128$ Vector Processing Unit (VPU), an asynchronous DMA engine, and \textbf{no native FP8 arithmetic or floating-point HBM atomics}.
+
+In this paper, we first perform a rigorous empirical microarchitectural diagnosis of Cloud TPU v5e-1 using Pallas/Mosaic~\cite{jax2024pallas}, exposing three quantitative walls that cause both Google's static \texttt{SplashAttention} and naive GPU-ported dynamic sparse/quantized kernels to fail. Guided directly by these measurements, we design, implement, formally verify, and open-source \textbf{\dyna{}}---both a high-performance TPU operator suite and a plug-and-play vLLM/SGLang-style serving engine~\cite{kwon2023vllm,zheng2024sglang} exposing a one-line \texttt{dynasplash.attention} API and OpenAI-compatible HTTP server.
+
+Our principal contributions are:
+\begin{enumerate}
+  \item \textbf{Empirical TPU v5e-1 Microarchitectural Diagnosis (\S\ref{sec:char}):} We quantify TPU v5e-1's true roofline (633.4\,GB/s HBM; 175.7\,TF BF16, 347.1\,TOPS INT8, 348.7\,TOPS INT4), uncover the $+28\%$ VPU \texttt{fp32}$\to$\texttt{int8} quantization trap, discover native mixed \texttt{BF16}$\times$\texttt{INT8}$\to$\texttt{FP32} MXU parity ($1.25$ vs $1.22\,\mu\text{s}$), and expose Mosaic's $8\times$ 3D SMEM padding bloat.
+  \item \textbf{VMEM-Fused Zero-Materialization Dual-Envelope Router (\S\ref{sec:router}):} We prove a sub-block bounding-box needle upper bound (Theorem~\ref{thm:env}), pair it with endpoint-inclusive strided probes and Scale-Invariant Post-Softmax GQA Head Voting, and fuse the entire scorer inside $<4$\,MiB VMEM via Pallas/Mosaic---cutting HBM traffic $84\times$ and accelerating 64K routing \textbf{29.0$\times$} ($41.87 \to 1.44$\,ms) with $1.000000$ exact index agreement.
+  \item \textbf{2D Systolic Super-Tile Coalescing \& TPU-Native Asymmetric Quantization (\S\ref{sec:coalesce}--\S\ref{sec:quant}):} Zero-copy in-VMEM GQA row packing ($M{=}512$) plus $C$-block KV coalescing ($N{\in}\{512, 1024\}$) lifts sparse active compute \textbf{6.0$\times$} ($17.6 \to 105.8$\,TFLOPS). Exact dual-channel $K/V$ smoothing with loop-commuted $s_v$ (Theorems~\ref{thm:ksmooth}--\ref{thm:vsmooth}) plus 16$\times$ SMEM descriptor bit-packing enables a 64K KV head to fit in 16\,MiB VMEM.
+  \item \textbf{Full-Lifecycle TPU Stack \& Production Serving Runtime (\S\ref{sec:lifecycle}):} We extend \dyna{} across long-context paged INT8 decode (with exact LSE history+tail merging), 100\%-atomic-free trainable \texttt{@custom\_vjp} backpropagation, a C++20/AVX2/OpenMP + Rust scheduler/roofline planner, and a pip-installable OpenAI-compatible serving CLI (\texttt{dynasplash serve}).
+  \item \textbf{Comprehensive Real-Hardware \& Real-LLM Evaluation (\S\ref{sec:eval}):} On TPU v5e-1 and real 28-layer \texttt{Qwen2.5-1.5B-Instruct}, \dyna{} beats static \texttt{SplashAttention} even at 0\% sparsity ($1.28\times$), hits $13.50\times$ at 64K ($1,601.6$\,EqTF), $8.02\times$ in decode, $2.44\times$ in training, $546{,}106\times$ in CPU compilation, $21\times$ lower LLM quantization KL, and $20\% \to 100\%$ 8K NIAH retrieval.
+\end{enumerate}
+
+\section{Microarchitectural Characterization of Cloud TPU v5e-1}
+\label{sec:char}
+
+All hardware measurements are collected on a \textbf{Google Cloud TPU v5e-1} (\texttt{TPU v5 lite}, single TensorCore, 16\,GB HBM, 128\,MiB VMEM, 1\,MiB SMEM, $4\times 128{\times}128$ MXUs) attached to a 24-vCPU AMD EPYC 7B13 host (AVX2, 47\,GiB RAM) running \texttt{JAX 0.11.2} and \texttt{libtpu 0.0.50}. Table~\ref{tab:hw} summarizes our empirical micro-operation roofline.
+
+\begin{table}[t]
+\centering
+\caption{Empirical Cloud TPU v5e-1 microarchitectural roofline and Pallas/Mosaic micro-operation measurements.}
+\label{tab:hw}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lll}
+\toprule
+\textbf{Hardware Metric / Micro-Op} & \textbf{Empirical Measurement} & \textbf{Implication} \\
+\midrule
+HBM Copy (FP32 / BF16 / INT8) & \textbf{633.4 / 576.5 / 516.4\,GB/s} & Ridge: 277\,FLOPs/B (BF16) \\
+XLA $8192^3$ GEMM (\texttt{BF16}$\to$\texttt{FP32}) & \textbf{175.7\,TFLOPS} (89.2\% spec) & True BF16 compute ceiling \\
+XLA $8192^3$ GEMM (\texttt{INT8}$\to$\texttt{INT32}) & \textbf{347.1\,TOPS} (\textbf{1.98$\times$}) & Near-$2\times$ systolic speedup \\
+XLA $8192^3$ GEMM (\texttt{INT4}$\to$\texttt{INT32}) & \textbf{348.7\,TOPS} ($1.00\times$ INT8) & BW-only gain over INT8 \\
+Pallas VMEM $QK^\top$ ($512^2{\times}128$) & \textbf{1.33 / 1.10 / 1.04\,$\mu$s} (BF/I8/I4) & INT8 speeds $QK^\top$ $1.21$--$1.46\times$ \\
+Pallas VMEM $PV$ (\texttt{BF16}$\times$\texttt{BF16} vs \texttt{I8}) & \textbf{1.22 vs 1.25\,$\mu$s/tile} & Mixed \texttt{BF16}$\times$\texttt{INT8} halves $V$! \\
+Pallas VMEM $PV$ (\texttt{UINT8}$\times$\texttt{INT8}) & \textbf{Unsupported (signed-only)} & Rules out unsigned $P$ matmul \\
+Pallas VPU Softmax ($512{\times}512$) & \textbf{0.73 / 1.41 / 1.80\,$\mu$s} & \texttt{fp32}$\to$\texttt{i8} regresses \textbf{$+$28\%}! \\
+Google \texttt{FlashAttention} ($512$, 32K) & \textbf{77.52\,ms (113.5\,TFLOPS)} & 64.6\% of empirical peak \\
+Google \texttt{SplashAttention} ($1024$, 32K) & \textbf{75.79\,ms (116.1\,TFLOPS)} & Strong static dense baseline \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig1_hw_walls_roofline.png}
+\caption{Empirical Cloud TPU v5e-1 characterization exposing the three architectural walls: (a) true compute roofline and dense-equivalent throughput, (b) Wall 2 fine-grained systolic collapse ($10.4\times$ MFU drop from $512{\times}512$ to $128{\times}128$), and (c) Wall 1 CPU static mask compilation latency (\texttt{process\_mask}: 11.6\,s at 16K) vs our VMEM-fused on-TPU Pallas router ($0.33$--$1.44$\,ms) and C++20/AVX2 compiler ($0.013$--$0.077$\,ms).}
+\label{fig:walls}
+\end{figure*}
+
+Figure~\ref{fig:walls} illustrates the three architectural walls exposed by our characterization:
+
+\paragraph{Wall 1: The Static Mask Compilation Wall.}
+Google's \texttt{SplashAttention}~\cite{jax2024pallas} relies on CPU-side mask compilation (\texttt{process\_mask}) to generate SMEM jump tables (\texttt{data\_next}, \texttt{mask\_next}, \texttt{block\_mask}) ahead of execution. For $H{=}8$ heads and $128{\times}128$ blocks, \texttt{process\_mask} consumes \textbf{308.3\,ms} at $S{=}4\text{K}$, \textbf{2,966.1\,ms} at $8\text{K}$, and \textbf{11,605.1\,ms} at $16\text{K}$---up to \textbf{580$\times$ slower} than dense causal attention (19.95\,ms)---and stalls/OOMs at $S{\ge}32\text{K}$, completely precluding input-dependent dynamic sparsity.
+
+\paragraph{Wall 2: Fine-Grained Systolic Collapse.}
+Accurate dynamic block selection (e.g., NSA, MoBA) demands fine block granularity ($B_q, B_k \in \{64, 128\}$). Yet Figure~\ref{fig:walls}(b) reveals that shrinking in-VMEM \texttt{dot\_general} tiles from $512{\times}512{\times}128$ to $128{\times}128{\times}128$ cuts FLOPs $16\times$ while reducing execution time only $1.55\times$, collapsing throughput \textbf{10.4$\times$} ($77.2 \to 7.4$\,TOPS in BF16; $103.0 \to 7.1$\,TOPS in INT8, 3.8\% MFU) due to 4-MXU pipeline underfill and VREG drain latency. As confirmed in \S\ref{sec:ablation}, both XLA HBM-gather sparse ($30.55$\,ms) and naive $128{\times}128$ Pallas dynamic sparse ($29.58$\,ms) run \textbf{1.5$\times$ slower} than dense \texttt{SplashAttention} ($19.96$\,ms) even at 77\% sparsity.
+
+\paragraph{Wall 3: The VPU Quantization Trap \& 3D SMEM Bloat.}
+Unlike NVIDIA Hopper GPUs, TPU v5e lacks FP8 hardware. Table~\ref{tab:hw} reveals three subtleties: (i) empirical \texttt{INT4} GEMM throughput ($348.7$\,TOPS) equals \texttt{INT8} ($347.1$\,TOPS), offering bandwidth-only benefits; (ii) inside Pallas, VPU \texttt{softmax\_bf16} ($1.41\,\mu\text{s}$/tile) already dominates MXU $QK^\top$ ($1.10\,\mu\text{s}$), and porting GPU SageAttention2's \texttt{fp32}$\to$\texttt{int8} probability quantization (\texttt{softmax\_to\_int8}) \emph{regresses} latency $+28\%$ to $1.80\,\mu\text{s}$; yet TPU v5e natively executes mixed \texttt{BF16}$\times$\texttt{INT8}$\to$\texttt{FP32} $PV$ in $1.25\,\mu\text{s}$ (parity with \texttt{BF16}$\times$\texttt{BF16} at $1.22\,\mu\text{s}$) while halving $V$ footprint; and (iii) profiling Mosaic lowering shows that a 3D SMEM descriptor \texttt{s32[8,256,16]} (128\,KiB logical) incurs \textbf{8$\times$ 128-lane padding bloat (1.00\,MiB)}, triggering immediate SMEM OOM at $S{=}32\text{K}$.
+
+\section{\dyna{} Architecture and Co-Design}
+\label{sec:design}
+
+\subsection{VMEM-Fused Zero-Materialization Sub-Block Dual-Envelope Router}
+\label{sec:router}
+
+To eliminate Wall 1 entirely for dynamic content-dependent sparsity, Stage 1 executes 100\% on TPU inside the same \texttt{@jax.jit} graph. Mean-pooled block routing (e.g., MoBA~\cite{lu2025moba}) washes out single-token needles embedded inside 128-token blocks. We resolve both fidelity and speed via four co-designed mechanisms:
+
+\begin{theorem}[Sub-Block Dual-Envelope Needle Upper Bound]
+\label{thm:env}
+Partition each $B_k$-token KV block $j$ into $M$ sub-blocks $\mathcal{B}_{j,1},\dots,\mathcal{B}_{j,M}$ of size $B_k / M$. For each sub-block $m$, define elementwise midpoint $c_m = \frac{1}{2}(k_m^{\max} + k_m^{\min})$ and half-range $r_m = \frac{1}{2}(k_m^{\max} - k_m^{\min})$. Then for every query $q \in \mathbb{R}^D$:
+\begin{equation}
+\max_{t \in \mathcal{B}_{j,m}} (q \cdot k_t) \;\le\; q \cdot c_m + |q| \cdot r_m.
+\end{equation}
+\end{theorem}
+\begin{proof}
+For each coordinate $d \in \{1,\dots,D\}$, since $k_{t,d} \in [k_{m,d}^{\min}, k_{m,d}^{\max}]$, we have
+$q_d k_{t,d} \le \max(q_d k_{m,d}^{\min}, q_d k_{m,d}^{\max}) = q_d \frac{k_{m,d}^{\max} + k_{m,d}^{\min}}{2} + |q_d|\frac{k_{m,d}^{\max} - k_{m,d}^{\min}}{2} = q_d c_{m,d} + |q_d| r_{m,d}$.
+Summing over $d{=}1\dots D$ yields the exact upper bound.
+\end{proof}
+
+\noindent Splitting each 128-token block into $M{=}4$ sub-blocks of 32 tokens tightens the bounding-box radius $r_m$ by $4\times$. We verified Theorem~\ref{thm:env} across $100{,}000$ random trials with \textbf{zero violations}.
+
+\paragraph{Endpoint-Inclusive Strided Probes \& Scale-Invariant GQA Voting.}
+Sampling $P{=}4$ strided probes at positions $\{31, 63, 95, 127\}$ per 128-token Q-block cuts router $Q$ HBM reads by $32\times$ while guaranteeing that prompt-end query tokens (e.g., \texttt{"Answer:"}) are always probed. Crucially, under Grouped-Query Attention (GQA)~\cite{ainslie2023gqa}, taking raw $\max$ over unnormalized logits lets high-norm syntactic heads (logits $\sim 35$--$40$) drown out sparse retrieval heads (logits $\sim 12$--$15$). Applying causal softmax \emph{per $(g,p)$} first and voting via
+$\text{score}_{q,j} = \sum_{g=1}^G \max_{p=1}^P \mathrm{softmax}_{j}(\hat{s}_{g,q,p,j})$
+grants every retrieval head an equal unit-mass vote. Mandatory attention sinks ($n_{\text{sink}}$)~\cite{xiao2024streamingllm} and causal local windows ($n_{\text{local}}$) are pinned, emitting sorted Fixed Top-$K$ or Adaptive CDF ($\sum \text{mass} \ge \tau$) ragged schedules.
+
+\paragraph{VMEM-Fused Zero-Materialization Pallas/Mosaic Router.}
+Materializing the 5D intermediate score tensor \texttt{[BH, G, nq, P, nk*sub\_k]} and softmax tensor in XLA requires \textbf{537\,MB + 134\,MB} of HBM traffic at $S{=}64\text{K}$, blowing up router latency to \textbf{41.87\,ms} (67\% of total execution!). Algorithm~\ref{alg:router} eliminates this bottleneck completely: laying out KV landmarks as \texttt{[BH, sub\_k, nk\_pad, 2D]} (1.0\,MB at 64K, pinned VMEM-resident across all Q-tiles) and query probes as \texttt{[BH, G*P, nq, 2D]}, our Pallas/Mosaic kernel fuses all $M{=}4$ sub-block \texttt{dot\_general} + elementwise \texttt{max}, causal masking, hardware \texttt{exp2} softmax, probe \texttt{max}, and GQA summation \emph{inside $<4$\,MiB VMEM}, writing only the final \texttt{[BH, nq, nk]} vote matrix (8\,MB---an \textbf{84$\times$ HBM traffic reduction}). On TPU v5e-1, this yields \textbf{1.000000 bit-for-bit exact index agreement} on both $G{=}4$ and $G{=}6$ (\texttt{Qwen2.5}) while cutting 64K router latency \textbf{29.0$\times$} ($41.87 \to 1.44$\,ms).
+
+\begin{algorithm}[t]
+\caption{VMEM-Fused Pallas Dual-Envelope Router}
+\label{alg:router}
+\begin{algorithmic}[1]
+\Require $Q_{\text{feat}} \in \text{BF16}^{BH \times GP \times N_q \times 2D}$, $K_{\text{feat}} \in \text{BF16}^{BH \times M \times \tilde{N}_k \times 2D}$
+\Ensure Vote matrix $V \in \text{FP32}^{BH \times N_q \times N_k}$, sorted Top-$K$ schedule
+\State \textbf{Parallel grid} $(bh, q_i) \in [0, BH) \times [0, N_q / q_t)$:
+\State Pin $K_{\text{ref}} \gets K_{\text{feat}}[bh]$ in VMEM across all $q_i$ (zero repeat DMA)
+\State Precompute causal validity mask $\mathcal{M}_{\text{valid}} \in \{0,1\}^{q_t \times \tilde{N}_k}$
+\State $\text{acc} \gets \mathbf{0}_{q_t \times \tilde{N}_k}$
+\For{$g = 0$ to $G{-}1$}
+  \State $h_{\max} \gets \mathbf{0}_{q_t \times \tilde{N}_k}$
+  \For{$p = 0$ to $P{-}1$}
+    \State $q_{\text{tile}} \gets Q_{\text{ref}}[g P + p]$ \Comment{$[q_t, 2D]$ in VMEM}
+    \State $s \gets \max_{m=0}^{M-1} (q_{\text{tile}} \cdot K_{\text{ref}}[m]^\top) \cdot D^{-1/2}$ \Comment{Zero reshapes}
+    \State $s \gets \text{where}(\mathcal{M}_{\text{valid}}, s, -\infty)$; \quad $r \gets \mathrm{softmax}_{\text{exp2}}(s)$
+    \State $h_{\max} \gets \max(h_{\max}, r)$
+  \EndFor
+  \State $\text{acc} \gets \text{acc} + h_{\max}$
+\EndFor
+\State Store $V[bh, q_i] \gets \text{acc}$ (8\,MB total at 64K); run Top-$K$ + ascending sort.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{2D Systolic Super-Tile Coalescing \& Zero-Copy GQA Packing}
+\label{sec:coalesce}
+
+To shatter Wall 2 without coarsening block selection accuracy:
+\begin{itemize}
+  \item \textbf{Row Axis ($M$):} Pack $g_{\text{pack}} = \min(G, \lfloor 512 / B_q \rfloor)$ GQA query heads sharing a KV head along the MXU row axis ($M_{\text{tile}} = g_{\text{pack}} B_q = 512$). We fuse packing/unpacking \emph{zero-copy inside Pallas} via \texttt{BlockSpec((None, None, g\_pack, bq, D))} and in-VMEM reshape, eliminating \textbf{1.07--2.15\,GB} of HBM transpose traffic at $S{=}32\text{K}$--$64\text{K}$.
+  \item \textbf{Column Axis ($N$):} Coalesce $C \in \{4, 8\}$ scattered active KV blocks into a single contiguous $[C B_k, D]$ ($512{\times}128$ or $1024{\times}128$) VMEM super-tile before firing one 4-MXU-saturated \texttt{dot\_general}.
+  \item \textbf{Split Hot/Boundary Loop Specialization:} Because active block IDs are sorted ascending, strictly-past full super-tiles $[0, n_{\text{hot}})$ execute branchlessly with zero causal masks, zero \texttt{iota}, and zero \texttt{jnp.where}; only the $1$--$2$ diagonal/ragged-tail super-tiles $[n_{\text{hot}}, n_{\text{tot}})$ apply unified masking.
+\end{itemize}
+
+\subsection{TPU-Native Asymmetric Quantization \& Exact Dual-Channel Smoothing}
+\label{sec:quant}
+
+Guided by Wall 3, \dyna{} executes $QK^\top$ on the 347-TOPS \texttt{INT8}$\times$\texttt{INT8}$\to$\texttt{INT32} MXU (with \textbf{fused in-VREG $Q$ quantization} avoiding any $Q$ HBM round-trip), runs online softmax in \texttt{FP32} hardware \texttt{exp2} with $(M_{\text{tile}}, 128)$ VREG-aligned $(m, l)$ accumulators outputting \texttt{BF16} probabilities (sidestepping the $+28\%$ VPU \texttt{int8} cast trap), and executes $PV$ via TPU v5e's native mixed \texttt{BF16}$\times$\texttt{INT8}$\to$\texttt{FP32} MXU instruction.
+
+\begin{theorem}[Exact K-Smoothing Shift Invariance]
+\label{thm:ksmooth}
+Subtracting per-KV-head channel mean $\bar{k} = \frac{1}{S}\sum_t K_t$ leaves softmax probabilities strictly invariant for any query $q$ and active subset $\mathcal{A}$:
+$\mathrm{softmax}_{t\in\mathcal{A}}(q(K_t{-}\bar{k})^\top) = \mathrm{softmax}_{t\in\mathcal{A}}(q K_t^\top {-} q\bar{k}^\top) = \mathrm{softmax}_{t\in\mathcal{A}}(q K_t^\top)$, requiring zero inner-loop compensation.
+\end{theorem}
+
+\begin{theorem}[Exact V-Smoothing \& Loop-Commuted Scale]
+\label{thm:vsmooth}
+With per-head mean $\bar{v}$ and per-channel scale $s_v \in \mathbb{R}^D_{>0}$, because $\sum_{t\in\mathcal{A}} P_t = 1$,
+\begin{equation}
+\sum_{t\in\mathcal{A}} P_t V_t \;=\; \Bigl(\sum_{t\in\mathcal{A}} P_t \bigl((V_t - \bar{v}) \oslash s_v\bigr)\Bigr) \odot s_v + \bar{v}.
+\end{equation}
+Both $s_v$ and $\bar{v}$ commute completely out of the $O(S^2)$ inner loop and execute once at kernel epilogue.
+\end{theorem}
+\noindent Theorems~\ref{thm:ksmooth} and~\ref{thm:vsmooth} were verified numerically to $4.55\times 10^{-15}$ and $2.27\times 10^{-13}$, respectively.
+
+\subsection{16$\times$ SMEM Bit-Packing \& Dual-Tier 128\,MiB VMEM Staging}
+\label{sec:mem}
+Flattening 3D \texttt{[BH, Nq, K\_pad]} SMEM descriptors to 1D eliminates Mosaic's $8\times$ 128-lane padding bloat, and packing pairs of 16-bit block IDs into 32-bit words (\texttt{(b0 \& 0xFFFF) | (b1 << 16)}, addressing up to 65,536 blocks = 8.4M tokens) halves size again (\textbf{16$\times$ compaction}: $8.0\text{\,MiB} \to 512\text{\,KiB}$ at 32K, $K{=}128$). In \textbf{Tier 1 (\texttt{staging="vmem"})}, TPU v5e's 128\,MiB VMEM stages an entire KV head ($32\text{K}$ BF16 = 16\,MiB; \textbf{$64\text{K}$ INT8 = 16\,MiB}), converting scattered HBM gathers into zero-HBM-traffic on-chip VMEM gathers. In \textbf{Tier 2 (\texttt{staging="async\_dma"})}, double-buffered parallel \texttt{pltpu.make\_async\_copy} coalesces $C$ scattered HBM blocks directly into VMEM slots overlapped with MXU compute, scaling to 1M+ tokens in $<1$\,MiB VMEM.
+
+\subsection{Full-Lifecycle Stack: Decode, Atomic-Free Training, C++/Rust \& Serving Runtime}
+\label{sec:lifecycle}
+\begin{itemize}
+  \item \textbf{Paged Dual-Smoothed INT8 Decode (\texttt{sparse\_decode.py}, \texttt{kv\_cache.py}):} Stores full historical blocks in $2\times$-compressed INT8 pages with incremental dual-envelope landmarks, routes Top-$K$ blocks ($<0.17$\,ms), executes a GQA-packed ($M_{\text{pad}}{=}8$) double-buffered async-DMA Pallas decode kernel, and merges the active partial tail block ($<128$ tokens in BF16) via exact log-sum-exp online softmax in the shared $\bar{k}$-shifted logit space (Theorem~\ref{thm:ksmooth}), flushing full tail blocks into INT8 pages with zero XLA recompilation via donated JAX PyTree buffers.
+  \item \textbf{Trainable Atomic-Free Backpropagation (\texttt{sparse\_backward.py}):} Exposes \texttt{@jax.custom\_vjp} saving $(O, \text{LSE}_{\log_2})$. Because Mosaic lacks floating-point HBM \texttt{atomicAdd}, we perform 100\% on-TPU schedule inversion ($Q{\to}KV \implies KV{\to}Q$) and launch a KV-centric atomic-free $dK/dV$ Pallas kernel holding $(K_j, V_j, dK_j, dV_j)$ stationary in VREGs while streaming GQA-packed $(Q_i, dO_i)$ via async DMA.
+  \item \textbf{C++20/AVX2/OpenMP \& Rust Systems Engine:} For static/document-packed masks, \texttt{schedule\_compiler.cpp} uses \texttt{\_mm256\_movemask\_epi8} + \texttt{\_\_builtin\_ctz} + OpenMP across 24 EPYC cores, plus a greedy Jaccard locality reorderer cutting VMEM misses up to $13.7\%$. A memory-safe Rust \texttt{cdylib} (\texttt{dynasplash-sched}) implements 16-bit SMEM packing, C-ABI schedule compilation/inversion, and our analytical TPU v5e roofline planner (\texttt{plan\_dynasplash\_tile}).
+  \item \textbf{Drop-In API \& OpenAI-Compatible Serving CLI (\texttt{dynasplash.serve}):} Provides a one-line \texttt{dynasplash.attention(..., mode="auto")} API (with unaligned-length padding and automatic CPU/GPU fallback), a \texttt{DynaSplashEngine.from\_pretrained(...)} runtime supporting Qwen2/Qwen2.5/Llama/Mistral GQA models, and \texttt{dynasplash serve / chat / bench / doctor} CLI exposing \texttt{/v1/chat/completions} (with SSE streaming) and live TTFT/TPOT/KV-compression telemetry.
+\end{itemize}
+
+\section{Experimental Evaluation on Cloud TPU v5e-1}
+\label{sec:eval}
+
+\subsection{Numerical Correctness \& Exact Gradient Verification}
+Table~\ref{tab:acc} confirms numerical fidelity across every kernel and verification suite. Dual-channel smoothing cuts outlier-stress RMSE by $2.1\times$ ($0.00819 \to 0.00387$), the VMEM-fused Pallas router matches the unfused reference with $1.000000$ exact block index equality on both $G{=}4$ and $G{=}6$, and our atomic-free trainable backward matches exact JAX FP32 autograd to $0.999995$--$0.999998$ cosine similarity.
+
+\begin{table}[t]
+\centering
+\caption{Numerical correctness and gradient verification on TPU v5e-1.}
+\label{tab:acc}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{llcc}
+\toprule
+\textbf{Kernel / Suite} & \textbf{Condition} & \textbf{CosSim} & \textbf{RMSE / Rel-L2} \\
+\midrule
+Dense V2 BF16 ($512{\times}1024$) & Causal, $S{=}2\text{K}$ vs Flash & \textbf{0.999993} & 0.00042 \\
+Dense V2 Asym-INT8 (blk) & Causal, $S{=}2\text{K}$ vs Flash & \textbf{0.999914} & 0.00122 \\
+Outlier Stress ($10\times$ Bias) & No-Smooth $\to$ \textbf{Dual-Smooth} & 1.00000 & 0.00819 $\to$ \textbf{0.00387} \\
+VMEM-Fused Pallas Router & $G{=}4$ \& $G{=}6$, $S{=}8\text{K}$ & \textbf{1.000000} & 0 idx mismatches \\
+Sparse Prefill BF16 / I8 & Top-$K$ \& Ragged ($\tau{=}0.85$) & \textbf{0.999993 / 0.999916} & 0.00045 / 0.00127 \\
+Sparse Decode BF16 / I8 & $B{=}4, S{=}8\text{K}, K{=}16$ & \textbf{0.999990 / 0.999807} & 0.00020 / 0.00076 \\
+Trainable Bwd ($dQ/dK/dV$) & vs Exact FP32 Autograd & \textbf{0.999995 / 995 / 998} & 0.0034 / 32 / 19 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Systematic 6-Stage Ablation Study ($S{=}16\text{K}$ \& $32\text{K}$)}
+\label{sec:ablation}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig2_ablation_staircase.png}
+\caption{Systematic 6-stage ablation staircase at $S{=}16\text{K}$ and $S{=}32\text{K}$ ($H_q{=}32, H_{kv}{=}8, G{=}4, D{=}128, K{=}16$). Each co-designed optimization yields a clean, monotonic step, lifting active sparse throughput \textbf{6.0$\times$} ($17.6 \to 105.8$\,TFLOPS).}
+\label{fig:ablation}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Systematic 6-stage ablation on TPU v5e-1 ($H_q{=}32, H_{kv}{=}8, G{=}4, D{=}128, K{=}16$).}
+\label{tab:ablation}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Optimization Stage} & \textbf{16K (ms)} & \textbf{32K (ms)} & \textbf{Act. TF} & \textbf{vs Splash} \\
+\midrule
+Google \texttt{SplashAttn} (Dense) & 19.96 & 75.87 & 115.9 & 1.00$\times$ \\
+S0: XLA HBM Gather Sparse & 30.55 & OOM & 16.9 & 0.65$\times$ \\
+S1: Naive Pallas $128{\times}128$ & 29.58 & 60.53 & 17.6 & 1.25$\times$ \\
+S2: + GQA Row Packing ($M{=}512$) & 13.00 & 26.34 & 40.5 & 2.88$\times$ \\
+S3a: + KV Coalesce $C{=}4$ (DMA) & 6.76 & 13.45 & 79.4 & 5.64$\times$ \\
+S3b: + KV Coalesce $C{=}8$ (DMA) & 6.47 & 12.75 & 83.7 & 5.95$\times$ \\
+S4: + VMEM-Resident (BF16) & \textbf{5.07} & \textbf{10.09} & \textbf{105.8} & \textbf{7.52$\times$} \\
+S5: + Asym INT8/BF16 (2$\times$ VMEM) & 5.22 & 10.38 & 102.8 & 7.31$\times$ \\
+S6: Full E2E (+ On-TPU Router) & 5.46 & 10.88 & 98.1 & 6.97$\times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} quantify each architectural stage. At $S{=}32\text{K}$, XLA HBM gather OOMs ($>16$\,GB) and naive $128{\times}128$ Pallas achieves only 17.6\,TFLOPS (60.53\,ms). Adding zero-copy GQA row packing gives $2.30\times$ (26.34\,ms), $C{=}8$ KV super-tile coalescing adds $2.07\times$ (12.75\,ms), and VMEM-resident staging adds $1.26\times$ (10.09\,ms, \textbf{105.8\,TFLOPS}---\textbf{6.00$\times$} over naive and matching dense MXU hardware efficiency at 88\% dynamic sparsity).
+
+\subsection{Long-Context Prefill Scaling ($4\text{K}$--$64\text{K}$), Router Fusion \& Sparsity Crossover}
+
+\begin{table*}[t]
+\centering
+\caption{End-to-end prefill scaling on Cloud TPU v5e-1 ($B{=}1, H_q{=}32, H_{kv}{=}8, G{=}4, D{=}128, K{=}16, C{=}8$), including VMEM-Fused Pallas Router speedup over XLA-materialized routing and Dense V2-I8 at 0\% sparsity.}
+\label{tab:scaling}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{ccccccccc}
+\toprule
+\textbf{$S$} & \textbf{FlashAttn} & \textbf{SplashAttn} & \textbf{Dense V2-I8 (0\% sp)} & \textbf{XLA $\to$ Fused Router} & \textbf{Dyna-DMA-I8} & \textbf{Dyna-VMEM-I8} & \textbf{Eq. TF} & \textbf{vs Splash / FA} \\
+\midrule
+4K & 1.73\,ms & 1.73\,ms & 1.62\,ms (85.0\,TF, 1.07$\times$) & 0.37 $\to$ 0.33\,ms (1.1$\times$) & 1.75\,ms & \textbf{1.49\,ms} & 92.3 & 1.16$\times$ / 1.16$\times$ \\
+8K & 5.57\,ms & 5.51\,ms & 4.80\,ms (114.4\,TF, 1.15$\times$) & 0.85 $\to$ 0.45\,ms (1.9$\times$) & 3.31\,ms & \textbf{2.81\,ms} & 195.4 & 1.96$\times$ / 1.98$\times$ \\
+16K & 20.26\,ms & 19.95\,ms & 16.60\,ms (132.4\,TF, 1.20$\times$) & 2.92 $\to$ 0.59\,ms (4.9$\times$) & 6.55\,ms & \textbf{5.47\,ms} & 401.8 & 3.65$\times$ / 3.70$\times$ \\
+32K & 77.52\,ms & 75.79\,ms & 60.60\,ms (145.2\,TF, 1.25$\times$) & 10.91 $\to$ 0.77\,ms (\textbf{14.1$\times$}) & 12.29\,ms & \textbf{10.80\,ms} & 814.8 & 7.02$\times$ / 7.18$\times$ \\
+64K & 303.97\,ms & 296.52\,ms & \textbf{231.15\,ms (152.2\,TF, 1.28$\times$)} & 41.87 $\to$ \textbf{1.44\,ms (29.0$\times$)} & 25.07\,ms & \textbf{21.97\,ms} & \textbf{1,601.6} & \textbf{13.50$\times$ / 13.84$\times$} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/fig3_prefill_scaling_and_sparsity.png}
+\caption{(a) End-to-end prefill scaling ($4\text{K}$--$64\text{K}$), reaching \textbf{13.50$\times$} over \texttt{SplashAttention} (\textbf{13.84$\times$} over \texttt{FlashAttention}) and \textbf{1.28$\times$} even at 0\% sparsity; (b) 32K sparsity sweep exposing the $\ge 23\%$ density INT8/BF16 crossover; (c) GQA row-packing gain scaling to \textbf{1.85$\times$} at $G{=}8, B_q{=}64$.}
+\label{fig:scaling}
+\end{figure*}
+
+Table~\ref{tab:scaling} and Figure~\ref{fig:scaling} highlight three headline results:
+(1) Even at \textbf{0\% sparsity}, \texttt{Dense V2-I8} (including on-the-fly dual-channel quantization) achieves \textbf{152.2\,TFLOPS (231.15\,ms)} at 64K---\textbf{1.28$\times$} faster than static \texttt{SplashAttention} (296.52\,ms) and \textbf{1.32$\times$} faster than \texttt{FlashAttention} (303.97\,ms)---because INT8 fits the entire 64K KV head in 16\,MiB VMEM.
+(2) Fusing the needle-safe \texttt{sub\_k=4} dual-envelope router in Pallas VMEM cuts 64K routing \textbf{29.0$\times$} ($41.87 \to 1.44$\,ms), driving end-to-end \texttt{Dyna-VMEM-I8} to \textbf{21.97\,ms} (\textbf{13.50$\times$ vs Splash}, \textbf{13.84$\times$ vs Flash}, \textbf{1,601.6\,EqTF}), while infinite-context \texttt{Dyna-DMA-I8} reaches \textbf{11.83$\times$} (25.07\,ms) in $<1$\,MiB VMEM.
+(3) Sweeping sparsity at 32K (Fig.~\ref{fig:scaling}(b)) reveals that BF16 leads at extreme sparsity ($K{=}8$, 93.9\% sparse: \textbf{6.54\,ms, 11.59$\times$}), whereas Asymmetric INT8 decisively wins at $\ge 23\%$ density ($K{=}32$: 17.43 vs 17.74\,ms; $K{=}64$: 29.09 vs 30.25\,ms; $K{=}128$: 47.23 vs 50.33\,ms; Dense: 60.60 vs 66.71\,ms). Meanwhile, GQA row packing scales from $1.00\times$ ($G{=}1$) to \textbf{1.85$\times$} ($G{=}8, B_q{=}64$: $9.85 \to 5.31$\,ms) and Adaptive CDF ragged routing ($\tau{\in}\{0.80, 0.90, 0.95\}$) executes exact ragged active counts (26.1/27.3/27.8 blocks in 8.61/8.94/9.11\,ms).
+
+\subsection{Long-Context Sparse Decode \& Trainable Backpropagation}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig4_decode_and_training.png}
+\caption{(a) Long-context dynamic sparse decode ($16\text{K}$--$64\text{K}$, $B{=}1$--$8$), reaching \textbf{8.02$\times$} speedup with $2\times$ INT8 KV cache compression ($2.15 \to 1.07$\,GB); (b) trainable \texttt{@custom\_vjp} Fwd+Bwd with 100\%-atomic-free KV-centric $dK/dV$ reaching \textbf{2.22$\times$} vs Splash and \textbf{2.44$\times$} vs Flash at 16K.}
+\label{fig:dectrn}
+\end{figure*}
+
+Figure~\ref{fig:dectrn} reports full-lifecycle decode and training results. In autoregressive decode ($K{=}16$, $H_q{=}32, H_{kv}{=}8, D{=}128$), \dyna{} scales smoothly from $1.17\times$ ($B{=}1, 16\text{K}$) and $2.76\times$ ($B{=}8, 16\text{K}$) to $4.55\times$ ($B{=}8, 32\text{K}$) and \textbf{8.02$\times$} at $B{=}8, S_{\text{kv}}{=}64\text{K}$ (\textbf{0.390\,ms} vs 3.125\,ms XLA dense BF16) while halving KV cache HBM from 2,147\,MB to 1,074\,MB. In trainable Fwd+Bwd ($K{=}16$), \dyna{} crosses over at $S{=}8\text{K}$ (\textbf{17.99\,ms}, $1.27\times$ Splash / $1.46\times$ Flash) and reaches \textbf{39.31\,ms} at $S{=}16\text{K}$ (\textbf{2.22$\times$} vs Splash 87.46\,ms; \textbf{2.44$\times$} vs Flash 95.98\,ms) with zero HBM atomics.
+
+\subsection{C++20/AVX2/OpenMP \& Rust Host Schedule Compilation}
+
+\begin{table}[t]
+\centering
+\caption{C++20/AVX2/OpenMP schedule compiler vs Google \texttt{process\_mask} and NumPy block compiler ($H{=}8, B{=}128$).}
+\label{tab:sched}
+\resizebox{\columnwidth}{!}{
+\begin{tabular}{cccccc}
+\toprule
+\textbf{$S$} & \textbf{Google (ms)} & \textbf{NumPy (ms)} & \textbf{C++20 (ms)} & \textbf{Speedup (G / NP)} & \textbf{VMEM Miss $\Delta$} \\
+\midrule
+4K & 308.3 & 0.65 & \textbf{0.013} & \textbf{22,945$\times$} / 48.6$\times$ & $-13.7\%$ \\
+8K & 2,966.1 & 1.23 & \textbf{0.018} & \textbf{166,134$\times$} / 68.8$\times$ & $-13.3\%$ \\
+16K & 11,605.1 & 2.61 & \textbf{0.021} & \textbf{546,106$\times$} / 123.0$\times$ & $-12.1\%$ \\
+32K & OOM & 6.15 & \textbf{0.033} & --- / 184.5$\times$ & $-10.2\%$ \\
+64K & OOM & 15.89 & \textbf{0.077} & --- / \textbf{205.5$\times$} & $-7.9\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:sched} confirms that for static/document-packed masks, our C++20/AVX2/OpenMP compiler runs \textbf{546,106$\times$} faster than Google's \texttt{process\_mask} at 16K ($0.021$ vs $11{,}605.1$\,ms) and \textbf{205.5$\times$} faster than a fair block-level NumPy baseline at 64K ($0.077$ vs $15.89$\,ms), while greedy Jaccard Q-block reordering reduces VMEM cache misses by $7.9\%$--$13.7\%$. Independently, our single-threaded Rust \texttt{cdylib} compiles schedules in $0.009$\,ms (4K) and $0.106$\,ms (16K) with $0.019$\,ms backward inversion.
+
+\subsection{End-to-End Real Pretrained LLM Evaluation (\texttt{Qwen2.5-1.5B-Instruct})}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.94\textwidth]{figures/fig5_llm_qwen25_pareto.png}
+\caption{End-to-end 28-layer \texttt{Qwen2.5-1.5B-Instruct} ($G{=}6, D{=}128$) evaluation on TPU v5e-1: (a) 8K \texttt{WikiText-2-raw-v1} perplexity and KL divergence ($21\times$ KL reduction from dual-channel smoothing); (b) 5-depth 6-digit 8K Needle-in-a-Haystack retrieval heatmap showing \dyna{} rescuing accuracy from \textbf{20\% (1/5)} (mean-only routing) to \textbf{100\% (5/5, $P{=}0.998$)} zero-shot.}
+\label{fig:llm}
+\end{figure*}
+
+\begin{table*}[t]
+\centering
+\caption{End-to-end real 28-layer \texttt{Qwen2.5-1.5B-Instruct} evaluation on official \texttt{WikiText-2-raw-v1} ($S{=}8{,}192$) and 5-depth 6-digit Needle-in-a-Haystack (zero-shot, zero fine-tuning, TPU v5e-1).}
+\label{tab:llm}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Attention Operator (All 28 Layers, $S{=}8\text{K}$)} & \textbf{WikiText-2 PPL} & \textbf{KL Div.} & \textbf{Top-1} & \textbf{28L E2E} & \textbf{8K NIAH (5 Depths)} & \textbf{Avg $P(\text{tok}_0)$} \\
+\midrule
+Full BF16 (Exact Reference) & \textbf{9.711} & 0.0000 & 100.0\% & 171.2\,ms & \textbf{100.0\% (5/5)} & 0.999 \\
+Dense Asym-INT8 (\emph{No-Smooth Ablation}) & 9.924 ($+0.213$) & 0.0251 & 93.9\% & 171.3\,ms & --- & --- \\
+\textbf{Dense Asym-INT8 (Dual-Smooth, Ours)} & \textbf{9.725 ($+0.014$)} & \textbf{0.0012 (21$\times\downarrow$)} & \textbf{98.1\%} & 171.3\,ms & \textbf{100.0\% (5/5)} & \textbf{1.000} \\
+Sparse Mean-Only ($K{=}16$, $\alpha{=}0$, MoBA-style) & 9.832 & 0.0149 & 95.6\% & 148.0\,ms & \textbf{20.0\% (1/5)} & 0.260 \\
+\textbf{\dyna{}-BF16 ($K{=}16$, 75\% sp, DualEnv)} & 9.842 & 0.0175 & 94.8\% & 156.2\,ms & \textbf{100.0\% (5/5)} & \textbf{0.998} \\
+\textbf{\dyna{}-I8 ($K{=}16$, 75\% sp, DualEnv)} & 9.851 & 0.0188 & 94.3\% & 157.7\,ms & \textbf{100.0\% (5/5)} & \textbf{0.998} \\
+\textbf{\dyna{}-I8 ($K{=}24$, 62\% sp, DualEnv)} & \textbf{9.760 ($+0.049$)} & \textbf{0.0080} & \textbf{96.1\%} & 164.9\,ms & \textbf{100.0\% (5/5)} & \textbf{0.999} \\
+\textbf{\dyna{}-I8 (Adaptive Ragged $\tau{=}0.95$)} & 9.839 & 0.0183 & 94.4\% & 159.3\,ms & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+We loaded official pretrained \texttt{Qwen2.5-1.5B-Instruct} weights~\cite{qwen2024qwen25} (28 layers, $H_q{=}12, H_{kv}{=}2, G{=}6, D{=}128$, RoPE $\theta{=}10^6$) onto TPU v5e-1 and swapped \emph{only} the attention operator across all 28 layers (Table~\ref{tab:llm}, Fig.~\ref{fig:llm}):
+\begin{enumerate}
+  \item \textbf{21$\times$ Quantization KL Reduction:} Naive unsmoothed INT8 degrades perplexity by $+0.213$ ($\text{KL}{=}0.0251$). Enabling exact Dual-Channel Smoothing (Theorems~\ref{thm:ksmooth}--\ref{thm:vsmooth}) slashes KL \textbf{21$\times$} to \textbf{0.0012} ($\Delta\text{PPL}{=}{+}0.014$, 98.1\% Top-1 match, 100\% NIAH at $P{=}1.000$).
+  \item \textbf{NIAH Rescue ($20\% \to 100\%$):} Mean-only routing ($\alpha{=}0$) collapses to \textbf{20.0\% (1/5)} on 8K passkey retrieval ($P{=}0.06$--$0.10$ at 10\%--70\% depths) because block averaging washes out needles and high-norm heads drown out retrieval heads. Our sub-block dual-envelope upper bound + endpoint probes + scale-invariant GQA voting hits \textbf{100.0\% (5/5, $P{=}0.998$--$0.999$)} at 75\% sparsity in both BF16 and Asymmetric INT8---zero-shot with zero fine-tuning.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+\paragraph{TPU Attention \& Serving Kernels.}
+\texttt{FlashAttention}~\cite{dao2022flashattention,dao2024flashattention2} and Google's Pallas \texttt{SplashAttention}~\cite{jax2024pallas} establish strong dense/static baselines on Cloud TPUs~\cite{jouppi2023tpuv4}, while vLLM~\cite{kwon2023vllm} and SGLang~\cite{zheng2024sglang} pioneered paged KV management and structured serving primarily on GPUs. \dyna{} eliminates \texttt{SplashAttention}'s host compilation wall completely via VMEM-fused on-TPU routing while outperforming static \texttt{SplashAttention} even at 0\% sparsity ($1.28\times$).
+
+\paragraph{Dynamic Sparse Attention.}
+DeepSeek NSA~\cite{yuan2025nsa}, MoBA~\cite{lu2025moba}, XAttention~\cite{xu2025xattention}, SpargeAttn~\cite{zhang2025spargeattn}, and Quest~\cite{tang2024quest} demonstrated dynamic block sparsity on SIMT GPUs. \dyna{} is the first full-stack system co-designing VMEM-fused sub-block dual-envelope needle routing, scale-invariant GQA voting, 2D systolic super-tile coalescing, and atomic-free sparse backpropagation specifically for Cloud TPU MXUs, VMEM, and SMEM.
+
+\paragraph{Quantized Attention.}
+SageAttention and SageAttention2~\cite{zhang2025sageattention,zhang2025sageattention2} exploit NVIDIA TensorCore INT8/INT4 $QK^\top$ and Hopper FP8 $PV$~\cite{shah2024flashattention3}. We demonstrate empirically that TPU v5e lacks FP8 and suffers a $+28\%$ VPU \texttt{fp32}$\to$\texttt{int8} trap; our asymmetric \texttt{INT8}$\times$\texttt{INT8} $QK^\top$ + native \texttt{BF16}$\times$\texttt{INT8} $PV$ with exact loop-commuted dual-channel smoothing achieves near-lossless accuracy natively on TPU v5e.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+(1) \textbf{TPU v6e (Trillium) \& Multi-Chip Pods:} TPU v6e doubles MXU geometry to $256{\times}256$ and adds native FP8; our Rust roofline planner (\texttt{TpuV5eSpec}) parameterizes lane width and scratchpad sizes cleanly for future v6e and Ring/Context-Parallel pods.
+(2) \textbf{Native Sparse Pretraining:} Our \texttt{Qwen2.5} evaluation is strictly zero-shot on dense-pretrained checkpoints; combining our trainable \texttt{@custom\_vjp} kernels with NSA-style native sparse fine-tuning can sustain 100\% retrieval at 90--94\% sparsity.
+(3) \textbf{Sub-Byte INT4 KV Decode:} Once Mosaic adds mixed \texttt{BF16}$\times$\texttt{INT4} lowering, our INT4 characterization ($348.7$\,TOPS, $2\times$ less bandwidth than INT8) directly unlocks $4\times$ KV-cache compression for 128K--512K serving.
+
+\section{Conclusion}
+\label{sec:conclusion}
+\dyna{} demonstrates that co-designing dynamic sparsity, VMEM-fused routing, asymmetric mixed-precision arithmetic, and scratchpad/systolic tiling unlocks order-of-magnitude speedups on Cloud TPU v5e-1---beating official \texttt{SplashAttention} by \textbf{1.28$\times$ (152.2\,TFLOPS)} even at 0\% sparsity, reaching \textbf{13.50$\times$ (1,601.6\,EqTF)} at 64K prefill, \textbf{8.02$\times$} in sparse decode with $2\times$ KV compression, \textbf{2.44$\times$} in atomic-free training, and \textbf{546,106$\times$} in host schedule compilation---while cutting real 28-layer \texttt{Qwen2.5-1.5B-Instruct} quantization KL by \textbf{21$\times$} and rescuing 8K NIAH from \textbf{20\% $\to$ 100\%}. Packaged as an open-source, pip-installable TPU attention library and OpenAI-compatible serving engine, \dyna{} brings practical long-context acceleration to Cloud TPUs.
+
+{\footnotesize
+\bibliographystyle{plain}
+\bibliography{references}
+}
+\end{document}
