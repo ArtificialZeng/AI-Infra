@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dynasplash"
-version = "0.2.0"
-description = "DynaSplash: Hardware-Aligned Dynamic Sparse & Asymmetric-Quantized Attention and Serving Engine for Cloud TPUs"
+version = "0.3.0"
+description = "DynaSplash & DynaMesh: Hardware-Aligned Sparse Attention Engine and Universal Heterogeneous AI Serving Fabric (TPU + CUDA + Ascend NPU + Metal)"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
 authors = [{name = "ArtificialZeng"}]
-keywords = ["tpu", "jax", "pallas", "sparse-attention", "quantization", "llm-serving", "ai-infra"]
+keywords = ["tpu", "cuda", "ascend", "jax", "pallas", "triton", "sparse-attention", "heterogeneous-serving", "llm-serving", "ai-infra"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
@@ -37,13 +37,14 @@ dev = [
 
 [project.scripts]
 dynasplash = "dynasplash.cli:main"
+dynamesh = "dynamesh.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/ArtificialZeng/AI-Infra"
 Repository = "https://github.com/ArtificialZeng/AI-Infra"
 
 [tool.setuptools.packages.find]
-include = ["dynasplash*"]
+include = ["dynasplash*", "dynamesh*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
