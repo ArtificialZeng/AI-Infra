@@ -1,0 +1,182 @@
+{
+  "meta": {
+    "gpu_name": "Tesla T4",
+    "torch_version": "2.14.1+cu130",
+    "triton_version": "3.8.0",
+    "rust_core_loaded": true
+  },
+  "part_b1_tpu_to_gpu_cross_vendor": {
+    "src_accelerator": "Google Cloud TPU v5e-1 (JAX/Pallas TPU_PALLAS_128)",
+    "dst_accelerator": "NVIDIA Tesla T4 (PyTorch/Triton CUDA_NHD_16)",
+    "prompt_tokens": 8256,
+    "needle_code": "739184",
+    "crc32_verified": true,
+    "crc_decode_ms": 398.28,
+    "bf16_dense_wire_mb": 224.0,
+    "omnikv_full_wire_mb": 120.85,
+    "omnikv_two_phase_sparse_k16_wire_mb": 36.85,
+    "wire_reduction_two_phase_k16": 6.08,
+    "gpu_full_int8": {
+      "text": " 739184\nYou are an AI assistant. User will you give you a",
+      "token_ids": [
+        220,
+        22,
+        18,
+        24,
+        16,
+        23,
+        19,
+        198,
+        2610,
+        525,
+        458,
+        15235,
+        17847,
+        13,
+        2657,
+        686,
+        498,
+        2968,
+        498,
+        264
+      ],
+      "needle_hit": true,
+      "exact_token_match_vs_tpu": "20/20",
+      "transcode_tpu_to_cuda_ms": 91.19,
+      "h2d_ms": 45.3,
+      "tpot_ms": 91.89,
+      "decode_tok_s": 10.88,
+      "used_triton": true
+    },
+    "gpu_sparse_k16_triton": {
+      "text": " 739184\nExplain how you used the definition to come up with the",
+      "token_ids": [
+        220,
+        22,
+        18,
+        24,
+        16,
+        23,
+        19,
+        198,
+        840,
+        20772,
+        1246,
+        498,
+        1483,
+        279,
+        7271,
+        311,
+        2525,
+        705,
+        448,
+        279
+      ],
+      "needle_hit": true,
+      "exact_token_match_vs_tpu": "20/20",
+      "transcode_tpu_to_cuda_ms": 163.32,
+      "h2d_ms": 42.52,
+      "tpot_ms": 67.15,
+      "decode_tok_s": 14.89,
+      "used_triton": true
+    },
+    "cross_vendor_logits": {
+      "full_cos_sim_tpu_vs_gpu": 0.999936,
+      "full_kl_tpu_to_gpu": 1e-06,
+      "sparse_cos_sim_tpu_vs_gpu": 0.999956,
+      "sparse_kl_tpu_to_gpu": 1e-06
+    }
+  },
+  "part_b2_triton_vs_sdpa_kernel": [
+    {
+      "config": "Qwen2.5-1.5B (H_q=12, H_kv=2)",
+      "seq_len": 4096,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 0.4591,
+      "triton_dynamesh_int8_sparse_ms": 0.4629,
+      "speedup_vs_sdpa": 0.99,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Qwen2.5-1.5B (H_q=12, H_kv=2)",
+      "seq_len": 8192,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 1.0911,
+      "triton_dynamesh_int8_sparse_ms": 0.4669,
+      "speedup_vs_sdpa": 2.34,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Qwen2.5-1.5B (H_q=12, H_kv=2)",
+      "seq_len": 16384,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 1.0673,
+      "triton_dynamesh_int8_sparse_ms": 0.3072,
+      "speedup_vs_sdpa": 3.47,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Qwen2.5-1.5B (H_q=12, H_kv=2)",
+      "seq_len": 32768,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 2.0631,
+      "triton_dynamesh_int8_sparse_ms": 0.205,
+      "speedup_vs_sdpa": 10.06,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Qwen2.5-1.5B (H_q=12, H_kv=2)",
+      "seq_len": 65536,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 3.5573,
+      "triton_dynamesh_int8_sparse_ms": 0.2093,
+      "speedup_vs_sdpa": 16.99,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Llama-3.1-8B (H_q=32, H_kv=8)",
+      "seq_len": 4096,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 0.2744,
+      "triton_dynamesh_int8_sparse_ms": 0.2248,
+      "speedup_vs_sdpa": 1.22,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Llama-3.1-8B (H_q=32, H_kv=8)",
+      "seq_len": 8192,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 0.5238,
+      "triton_dynamesh_int8_sparse_ms": 0.2251,
+      "speedup_vs_sdpa": 2.33,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Llama-3.1-8B (H_q=32, H_kv=8)",
+      "seq_len": 16384,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 0.9975,
+      "triton_dynamesh_int8_sparse_ms": 0.2375,
+      "speedup_vs_sdpa": 4.2,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Llama-3.1-8B (H_q=32, H_kv=8)",
+      "seq_len": 32768,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 1.9671,
+      "triton_dynamesh_int8_sparse_ms": 0.2424,
+      "speedup_vs_sdpa": 8.11,
+      "kv_vram_compression": 2.0
+    },
+    {
+      "config": "Llama-3.1-8B (H_q=32, H_kv=8)",
+      "seq_len": 65536,
+      "k_sel": 16,
+      "sdpa_dense_fp16_ms": 3.9358,
+      "triton_dynamesh_int8_sparse_ms": 0.2452,
+      "speedup_vs_sdpa": 16.05,
+      "kv_vram_compression": 2.0
+    }
+  ]
+}
