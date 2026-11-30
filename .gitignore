@@ -6,6 +6,9 @@ __pycache__/
 .venv/
 .pytest_cache/
 dynasplash/scheduler/rust_sched/target/
+dynamesh/core_rs/target/
+results/*.omnk
+results/*.npy
 .DS_Store
 *.egg-info/
 build/

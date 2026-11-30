@@ -1,0 +1,15 @@
+[package]
+name = "dynamesh-core"
+version = "0.1.0"
+edition = "2021"
+description = "Lock-free Rust Heterogeneous Sparse-Radix Control Plane, OmniKV SIMD Layout Transcoder (TPU/CUDA/Ascend-NZ/Metal), and Roofline Disaggregation Scheduler"
+license = "MIT"
+
+[lib]
+name = "dynamesh_core"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
