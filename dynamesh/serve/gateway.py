@@ -2,11 +2,12 @@
 
 Endpoints:
   - GET  /health               -> Liveness + Rust core status
+  - GET  /metrics              -> Prometheus scrape metrics (Radix hits, wire MB saved, migrations)
   - GET  /v1/models            -> Active models
   - GET  /v1/mesh/topology     -> Live heterogeneous accelerator topology (TPU/CUDA/Ascend/Metal)
   - GET  /v1/mesh/radix        -> Live Rust SparseRadixTree prefix-cache statistics
   - POST /v1/mesh/plan         -> Sub-2µs Rust HeteroRooflineScheduler P/D placement & OmniKV wire budget
-  - POST /v1/chat/completions  -> OpenAI-compatible chat completion routed across the DynaMesh cluster
+  - POST /v1/chat/completions  -> OpenAI-compatible chat completion (supports `stream: true` SSE!)
 """
 from __future__ import annotations
 
@@ -29,16 +30,24 @@ def create_gateway_server(
     host: str = "0.0.0.0",
     port: int = 8080,
 ) -> ThreadingHTTPServer:
-    """Create a multi-threaded HTTP gateway serving OpenAI + DynaMesh control-plane endpoints."""
+    """Create a multi-threaded HTTP gateway serving OpenAI (including SSE) + Prometheus + DynaMesh API."""
 
     class _GatewayHandler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
-            return  # quiet by default
+            return
 
         def _send_json(self, code: int, obj: dict) -> None:
             raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _send_text(self, code: int, text: str, content_type: str = "text/plain; charset=utf-8") -> None:
+            raw = text.encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(raw)))
             self.end_headers()
             self.wfile.write(raw)
@@ -56,6 +65,29 @@ def create_gateway_server(
                     "rust_core_loaded": has_rust_core(),
                     "workers": len(cluster.workers),
                 })
+            elif self.path == "/metrics":
+                m = cluster.metrics()
+                lines = [
+                    "# HELP dynamesh_workers_online Number of heterogeneous workers registered in the mesh.",
+                    "# TYPE dynamesh_workers_online gauge",
+                    f"dynamesh_workers_online {m['workers']}",
+                    "# HELP dynamesh_requests_total Total requests routed through DynaMesh.",
+                    "# TYPE dynamesh_requests_total counter",
+                    f"dynamesh_requests_total {m['total_requests']}",
+                    "# HELP dynamesh_migrations_total Total live cross-vendor KV migrations completed.",
+                    "# TYPE dynamesh_migrations_total counter",
+                    f"dynamesh_migrations_total {m['total_migrations']}",
+                    "# HELP dynamesh_wire_mb_saved_total Cumulative KV interconnect megabytes saved vs BF16.",
+                    "# TYPE dynamesh_wire_mb_saved_total counter",
+                    f"dynamesh_wire_mb_saved_total {m['total_wire_mb_saved']}",
+                    "# HELP dynamesh_radix_cached_tokens Current tokens cached in Rust SparseRadixTree.",
+                    "# TYPE dynamesh_radix_cached_tokens gauge",
+                    f"dynamesh_radix_cached_tokens {m['radix_cached_tokens']}",
+                    "# HELP dynamesh_radix_hit_tokens_total Cumulative prefix tokens served from Radix cache.",
+                    "# TYPE dynamesh_radix_hit_tokens_total counter",
+                    f"dynamesh_radix_hit_tokens_total {m['radix_hit_tokens']}",
+                ]
+                self._send_text(200, "\n".join(lines) + "\n", "text/plain; version=0.0.4; charset=utf-8")
             elif self.path == "/v1/models":
                 self._send_json(200, {
                     "object": "list",
@@ -99,9 +131,52 @@ def create_gateway_server(
                     messages = body.get("messages", [])
                     max_tokens = int(body.get("max_tokens", 64))
                     temp = float(body.get("temperature", 0.0))
+                    stream = bool(body.get("stream", False))
+                    req_model = body.get("model", model_name)
                     prompt = "\n".join(f"{m.get('role', 'user')}: {m.get('content', '')}" for m in messages)
                     est_prompt_toks = max(128, len(prompt) // 4)
                     dec = cluster.plan_request(RouteRequestSpec(prompt_tokens=est_prompt_toks, expected_decode_tokens=max_tokens))
+
+                    comp_id = f"chatcmpl-{uuid.uuid4().hex[:12]}"
+                    created = int(time.time())
+
+                    if stream:
+                        self.send_response(200)
+                        self.send_header("Content-Type", "text/event-stream")
+                        self.send_header("Cache-Control", "no-cache")
+                        self.end_headers()
+                        if engine is not None:
+                            from dynasplash.serve.engine import SamplingParams
+                            chunks = engine.stream_generate(prompt, SamplingParams(max_tokens=max_tokens, temperature=temp))
+                        else:
+                            pw = cluster.workers[dec.prefill_worker_id].spec
+                            dw = cluster.workers[dec.decode_worker_id].spec
+                            chunks = [
+                                f"[DynaMesh SSE] ",
+                                f"prefill={pw.name}({pw.layout.name}) -> ",
+                                f"decode={dw.name}({dw.layout.name}) ",
+                                f"via {dec.wire_mode}.",
+                            ]
+                        for delta in chunks:
+                            ev = {
+                                "id": comp_id,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": req_model,
+                                "choices": [{"index": 0, "delta": {"content": delta}, "finish_reason": None}],
+                            }
+                            self.wfile.write(f"data: {json.dumps(ev)}\n\n".encode("utf-8"))
+                            self.wfile.flush()
+                        done_ev = {
+                            "id": comp_id,
+                            "object": "chat.completion.chunk",
+                            "created": created,
+                            "model": req_model,
+                            "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                        }
+                        self.wfile.write(f"data: {json.dumps(done_ev)}\n\ndata: [DONE]\n\n".encode("utf-8"))
+                        self.wfile.flush()
+                        return
 
                     if engine is not None:
                         from dynasplash.serve.engine import SamplingParams
@@ -121,10 +196,10 @@ def create_gateway_server(
                         ctoks = len(reply_text.split())
 
                     self._send_json(200, {
-                        "id": f"chatcmpl-{uuid.uuid4().hex[:12]}",
+                        "id": comp_id,
                         "object": "chat.completion",
-                        "created": int(time.time()),
-                        "model": body.get("model", model_name),
+                        "created": created,
+                        "model": req_model,
                         "choices": [{
                             "index": 0,
                             "message": {"role": "assistant", "content": reply_text},

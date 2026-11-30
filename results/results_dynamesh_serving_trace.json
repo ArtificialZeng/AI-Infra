@@ -1,0 +1,158 @@
+{
+  "multi_tenant_trace": {
+    "num_requests": 64,
+    "model_profile": "Llama-3.1-8B (32L, H_kv=8)",
+    "scenarios": [
+      {
+        "link_gbps": 25.0,
+        "policies": {
+          "homogeneous_tpu_no_cache": {
+            "p50_ttft_ms": 211.17,
+            "p99_ttft_ms": 524.01,
+            "mean_jct_ms": 2780.68,
+            "p99_jct_ms": 4665.32,
+            "total_wire_gb": 0.0,
+            "prefix_hit_rate": 0.0,
+            "mean_control_plane_us": 13.09
+          },
+          "single_chip_radix_bf16": {
+            "p50_ttft_ms": 22.86,
+            "p99_ttft_ms": 514.35,
+            "mean_jct_ms": 2603.51,
+            "p99_jct_ms": 4291.17,
+            "total_wire_gb": 0.0,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 76.25
+          },
+          "mooncake_disagg_bf16": {
+            "p50_ttft_ms": 615.18,
+            "p99_ttft_ms": 1901.46,
+            "mean_jct_ms": 2011.66,
+            "p99_jct_ms": 3503.4,
+            "total_wire_gb": 125.25,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 78.95
+          },
+          "dynamesh_hetero_sparse_pull": {
+            "p50_ttft_ms": 37.07,
+            "p99_ttft_ms": 478.49,
+            "mean_jct_ms": 1343.32,
+            "p99_jct_ms": 2232.12,
+            "total_wire_gb": 5.346,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 105.74
+          }
+        },
+        "dynamesh_vs_mooncake_wire_reduction": 23.43,
+        "dynamesh_vs_mooncake_p99_ttft_speedup": 3.97,
+        "dynamesh_vs_homog_p50_ttft_speedup": 5.7
+      },
+      {
+        "link_gbps": 100.0,
+        "policies": {
+          "homogeneous_tpu_no_cache": {
+            "p50_ttft_ms": 211.17,
+            "p99_ttft_ms": 524.01,
+            "mean_jct_ms": 2780.68,
+            "p99_jct_ms": 4665.32,
+            "total_wire_gb": 0.0,
+            "prefix_hit_rate": 0.0,
+            "mean_control_plane_us": 6.63
+          },
+          "single_chip_radix_bf16": {
+            "p50_ttft_ms": 22.86,
+            "p99_ttft_ms": 514.35,
+            "mean_jct_ms": 2603.51,
+            "p99_jct_ms": 4291.17,
+            "total_wire_gb": 0.0,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 59.5
+          },
+          "mooncake_disagg_bf16": {
+            "p50_ttft_ms": 202.04,
+            "p99_ttft_ms": 861.13,
+            "mean_jct_ms": 1507.33,
+            "p99_jct_ms": 2466.08,
+            "total_wire_gb": 125.25,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 73.41
+          },
+          "dynamesh_hetero_sparse_pull": {
+            "p50_ttft_ms": 32.41,
+            "p99_ttft_ms": 478.49,
+            "mean_jct_ms": 1340.63,
+            "p99_jct_ms": 2226.98,
+            "total_wire_gb": 5.346,
+            "prefix_hit_rate": 0.744,
+            "mean_control_plane_us": 101.5
+          }
+        },
+        "dynamesh_vs_mooncake_wire_reduction": 23.43,
+        "dynamesh_vs_mooncake_p99_ttft_speedup": 1.8,
+        "dynamesh_vs_homog_p50_ttft_speedup": 6.52
+      }
+    ]
+  },
+  "live_tcp_failover": [
+    {
+      "seq_len": 4096,
+      "migration_path": "TPU_v5e -> CUDA_H100 (NHD-16)",
+      "bf16_dense_mb": 112.0,
+      "full_omnikv_mb": 59.59,
+      "full_migration_tcp_ms": 678.48,
+      "sparse_pull_k16_mb": 31.6,
+      "sparse_failover_tcp_ms": 440.35,
+      "wire_reduction_sparse_pull": 3.54
+    },
+    {
+      "seq_len": 4096,
+      "migration_path": "TPU_v5e -> Ascend_910C (Fractal-NZ32)",
+      "bf16_dense_mb": 112.0,
+      "full_omnikv_mb": 59.59,
+      "full_migration_tcp_ms": 718.99,
+      "sparse_pull_k16_mb": 31.6,
+      "sparse_failover_tcp_ms": 444.77,
+      "wire_reduction_sparse_pull": 3.54
+    },
+    {
+      "seq_len": 8192,
+      "migration_path": "TPU_v5e -> CUDA_H100 (NHD-16)",
+      "bf16_dense_mb": 224.0,
+      "full_omnikv_mb": 119.1,
+      "full_migration_tcp_ms": 1646.48,
+      "sparse_pull_k16_mb": 35.11,
+      "sparse_failover_tcp_ms": 587.33,
+      "wire_reduction_sparse_pull": 6.38
+    },
+    {
+      "seq_len": 8192,
+      "migration_path": "TPU_v5e -> Ascend_910C (Fractal-NZ32)",
+      "bf16_dense_mb": 224.0,
+      "full_omnikv_mb": 119.1,
+      "full_migration_tcp_ms": 3272.25,
+      "sparse_pull_k16_mb": 35.11,
+      "sparse_failover_tcp_ms": 344.99,
+      "wire_reduction_sparse_pull": 6.38
+    },
+    {
+      "seq_len": 16384,
+      "migration_path": "TPU_v5e -> CUDA_H100 (NHD-16)",
+      "bf16_dense_mb": 448.0,
+      "full_omnikv_mb": 238.11,
+      "full_migration_tcp_ms": 6021.89,
+      "sparse_pull_k16_mb": 42.12,
+      "sparse_failover_tcp_ms": 1471.84,
+      "wire_reduction_sparse_pull": 10.64
+    },
+    {
+      "seq_len": 16384,
+      "migration_path": "TPU_v5e -> Ascend_910C (Fractal-NZ32)",
+      "bf16_dense_mb": 448.0,
+      "full_omnikv_mb": 238.11,
+      "full_migration_tcp_ms": 4509.54,
+      "sparse_pull_k16_mb": 42.12,
+      "sparse_failover_tcp_ms": 907.58,
+      "wire_reduction_sparse_pull": 10.64
+    }
+  ]
+}

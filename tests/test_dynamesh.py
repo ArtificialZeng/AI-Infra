@@ -265,6 +265,24 @@ def test_openai_gateway_http_endpoints():
             ch = json.loads(r.read())
             assert ch["object"] == "chat.completion"
             assert "DynaMesh" in ch["choices"][0]["message"]["content"]
+
+        # Verify OpenAI SSE streaming (`stream: true`)
+        req_sse = urllib.request.Request(
+            f"{base}/v1/chat/completions",
+            data=json.dumps({"messages": [{"role": "user", "content": "Stream test"}], "stream": True}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req_sse) as r:
+            body = r.read().decode("utf-8")
+            assert "data: [DONE]" in body
+            assert "DynaMesh SSE" in body
+
+        # Verify Prometheus /metrics endpoint
+        with urllib.request.urlopen(f"{base}/metrics") as r:
+            prom = r.read().decode("utf-8")
+            assert "dynamesh_workers_online 3" in prom
+            assert "dynamesh_wire_mb_saved_total" in prom
     finally:
         srv.shutdown()
         srv.server_close()
